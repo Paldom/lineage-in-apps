@@ -1,0 +1,21 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "bottom",
+  "groupings": [
+    {
+      "title": "Lineage inside the app",
+      "description": "Record which serving columns every tile, chart and table reads, keep that record checked, and show it in the app both ways: from a number to its columns, and from a column to every element that displays it.",
+      "skills": [
+        "lineage-registry",
+        "lineage-data-mode"
+      ]
+    },
+    {
+      "title": "Lineage upstream of the app",
+      "description": "Trace every serving column back to its source columns, with the SQL that derives it, the refresh chain, and what a source change would break.",
+      "skills": [
+        "lineage-document"
+      ]
+    }
+  ]
+}

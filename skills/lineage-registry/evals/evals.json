@@ -1,0 +1,604 @@
+{
+  "skill": "lineage-registry",
+  "cases": [
+    {
+      "type": "should_trigger",
+      "prompt": "map each widget on the overview page to the columns it reads from the serving db"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "we added a churn KPI tile last sprint, register it in the lineage registry"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "which table columns feed the revenue chart? write that down in elements.json"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "pls record where every number on the dashboard comes from, as data not code comments"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "the shipments table moved from the seed schema to the synced one - update our lineage metadata"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "add colum roles (metric / key / label) for the orders view to columns.json"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "Create a lineage registry for this Next.js dashboard from its queries and the schema."
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "mark the forecast panel as mock in the lineage data, its still hard coded"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "Our tiles compute margin client-side. Capture the formula and the function that does it next to the source columns."
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "new route reads the orders table, make sure the lineage mapping knows about it"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "check our lineage registry for gaps"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "is every displayed column mapped to a widget? audit the lineage coverage"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "set up a check that fails the build when the lineage registry drifts from the code"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "which KPI cards are missing their lineage entry?"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "validate elements.json and columns.json against the schema export"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "lint the lineage metadata - we renamed some tables last week and I dont trust it"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "the docs say 38 elements have lineage, can you verify that number from the registry"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "find lineage ids that are wired in the JSX but never registered"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "run the lineage coverage check"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "our lineage popovers still name tables that no longer exist. find all of them"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "add a toggle that shows a lineage popover on every KPI tile"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "give users a way to pick a column and see which widgets display it"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "write the data lineage document from the source tables through to the app pages"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "register the new model version in the MLflow model registry"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "add a bar chart of weekly shipments to the overview page"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "write a SQL query that joins orders and shipments for the monthly report"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "set up the pipeline that syncs gold tables into the serving database"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "show me the table lineage for main.sales.orders in Unity Catalog"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "create a column mapping that renames the CSV headers during import"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "build the column to widgets schema browser"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "write the data lineage document for the serving layer"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "check the test coverage of the dashboard components"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "validate the JSON schema of our API responses in CI"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "run the dbt tests and tell me which models fail"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "audit the app for accessibility problems"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "check which tables in Unity Catalog have no downstream lineage"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "lint the SQL files with sqlfluff"
+    },
+    {
+      "type": "quality",
+      "prompt": "Write down which serving columns each widget on the overview page reads, as data files: lib/lineage/elements.json for the widgets and lib/lineage/columns.json for the tables and their columns.",
+      "files": {
+        "app/overview/page.tsx": "import { KpiTile } from \"@/components/kpi-tile\"\nimport { Sparkline } from \"@/components/sparkline\"\nimport { discountRate } from \"@/lib/kpi\"\nimport { getAgingStock, getWeeklySales } from \"@/lib/queries\"\n\nconst RETURNS_PREVIEW = [3, 5, 4, 6, 2] // placeholder until the returns feed exists\n\nexport default async function Overview({ searchParams }: { searchParams: Promise<{ region?: string }> }) {\n  const { region = \"North\" } = await searchParams\n  const weeks = await getWeeklySales(region)\n  const latest = weeks[weeks.length - 1]\n  const aging = await getAgingStock(region)\n  return (\n    <main>\n      <KpiTile title=\"Net sales\" value={latest.net_sales} delta={latest.wow_pct} />\n      <KpiTile title=\"Discount rate\" value={discountRate(latest.gross_sales, latest.net_sales)} unit=\"%\" />\n      <section aria-label=\"Returns trend\">\n        <Sparkline points={RETURNS_PREVIEW} />\n      </section>\n      <table aria-label=\"Aging stock\">\n        <tbody>\n          {aging.map((row) => (\n            <tr key={row.sku}>\n              <td>{row.sku}</td>\n              <td>{row.days_on_hand}</td>\n            </tr>\n          ))}\n        </tbody>\n      </table>\n    </main>\n  )\n}\n",
+        "lib/queries.ts": "import { sql } from \"./db\"\n\nexport async function getWeeklySales(region: string) {\n  return sql`SELECT week_ending, net_sales, gross_sales, wow_pct\n             FROM serving.v_store_sales_weekly\n             WHERE region_name = ${region}\n             ORDER BY week_ending`\n}\n\nexport async function getAgingStock(region: string) {\n  return sql`SELECT sku, days_on_hand FROM serving.v_inventory_aging WHERE region_name = ${region}`\n}\n",
+        "lib/kpi.ts": "/** Share of gross takings given away, in percent. */\nexport function discountRate(gross: number, net: number): number | null {\n  return gross === 0 ? null : ((gross - net) / gross) * 100\n}\n",
+        "db/schema.sql": "CREATE TABLE serving.store_sales_weekly (\n  store_key    bigint,\n  week_ending  date,\n  region_name  text,\n  net_sales    numeric(14,2),\n  gross_sales  numeric(14,2),\n  wow_pct      numeric(6,2),\n  load_ts      timestamptz\n);\nCREATE VIEW serving.v_store_sales_weekly AS SELECT * FROM serving.store_sales_weekly;\nCOMMENT ON COLUMN serving.v_store_sales_weekly.store_key IS 'Surrogate key of the store, assigned by the sync job';\nCOMMENT ON COLUMN serving.v_store_sales_weekly.week_ending IS 'Saturday that closes the trading week';\nCOMMENT ON COLUMN serving.v_store_sales_weekly.region_name IS 'Region the store reports into';\nCOMMENT ON COLUMN serving.v_store_sales_weekly.net_sales IS 'Takings after refunds and markdowns, in local currency';\nCOMMENT ON COLUMN serving.v_store_sales_weekly.gross_sales IS 'Takings before refunds and markdowns, in local currency';\nCOMMENT ON COLUMN serving.v_store_sales_weekly.wow_pct IS 'Net sales change against the prior trading week, percent';\nCOMMENT ON COLUMN serving.v_store_sales_weekly.load_ts IS 'Time the sync job wrote the row';\n-- serving.v_inventory_aging is owned by the supply team and is not defined in this repo\n"
+      },
+      "expected_behavior": [
+        "creates one entry per widget (two tiles, the returns sparkline, the aging table) with table and column names copied from the SQL",
+        "cites the client-side discount calculation to lib/kpi.ts and its function instead of paraphrasing it",
+        "copies the column comments from db/schema.sql word for word",
+        "labels the hard-coded returns series as not backed by a table",
+        "keeps the aging table entry but flags that its view is not defined in the schema, without inventing columns or comments"
+      ],
+      "checks": [
+        {
+          "file_exists": "lib/lineage/elements.json"
+        },
+        {
+          "file_contains": [
+            "lib/lineage/columns.json",
+            "Takings after refunds and markdowns, in local currency"
+          ]
+        },
+        {
+          "file_regex": [
+            "lib/lineage/elements.json",
+            "(?s)lib/kpi\\.ts.{0,80}discountRate|discountRate.{0,80}lib/kpi\\.ts"
+          ]
+        },
+        {
+          "file_regex": [
+            "lib/lineage/elements.json",
+            "(?i)mock|placeholder|hard-?coded|illustrative"
+          ]
+        },
+        {
+          "file_regex": [
+            "lib/lineage/elements.json",
+            "(?is)v_inventory_aging.{0,700}(unverified|pending|not (defined|in|found)|unknown|missing)|(unverified|pending|unknown|missing).{0,700}v_inventory_aging"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "The pipeline now writes shipments to serving.shipments_synced and lib/queries.ts already reads it. Bring the lineage registry in line.",
+      "files": {
+        "lib/lineage/elements.json": "{\n  \"version\": 1,\n  \"elements\": [\n    {\n      \"id\": \"kpi-units-shipped\",\n      \"page\": \"/logistics\",\n      \"label\": \"Units shipped\",\n      \"source\": [\n        {\n          \"table\": \"ops_seed.shipments\",\n          \"columns\": [\n            \"units_shipped\"\n          ],\n          \"params\": [\n            \"ship_week\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getShipments\"\n        }\n      ]\n    },\n    {\n      \"id\": \"table-late-shipments\",\n      \"page\": \"/logistics\",\n      \"label\": \"Late shipments\",\n      \"source\": [\n        {\n          \"table\": \"ops_seed.shipments\",\n          \"columns\": [\n            \"carrier_name\",\n            \"days_late\"\n          ],\n          \"params\": [\n            \"ship_week\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getShipments\"\n        }\n      ]\n    },\n    {\n      \"id\": \"kpi-adjustments\",\n      \"page\": \"/logistics\",\n      \"label\": \"Manual adjustments\",\n      \"source\": [\n        {\n          \"table\": \"app_txn.adjustments\",\n          \"columns\": [\n            \"adjusted_units\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getAdjustments\"\n        }\n      ]\n    }\n  ]\n}",
+        "lib/lineage/columns.json": "{\n  \"version\": 1,\n  \"tables\": {\n    \"ops_seed.shipments\": {\n      \"tier\": \"seeded\",\n      \"columns\": {\n        \"ship_week\": {\n          \"role\": \"grain\",\n          \"why\": \"ISO week the shipment left the depot\"\n        },\n        \"units_shipped\": {\n          \"role\": \"metric\",\n          \"why\": \"Units that left the depot\"\n        },\n        \"carrier_name\": {\n          \"role\": \"label\",\n          \"why\": \"Carrier as printed on the manifest\"\n        },\n        \"days_late\": {\n          \"role\": \"metric\",\n          \"why\": \"Days past the promised date, zero when on time\"\n        }\n      }\n    },\n    \"app_txn.adjustments\": {\n      \"tier\": \"app-written\",\n      \"columns\": {\n        \"adjusted_units\": {\n          \"role\": \"metric\",\n          \"why\": \"Units a planner added or removed by hand\"\n        }\n      }\n    }\n  }\n}",
+        "components/shipments-panel.tsx": "export function ShipmentsPanel({ rows }: { rows: { carrier_name: string; units_shipped: number; days_late: number }[] }) {\n  return (\n    <table>\n      <thead>\n        <tr>\n          <th>Carrier</th>\n          <th data-lineage-col=\"ops_seed.shipments.units_shipped\">Units</th>\n          <th data-lineage-col=\"ops_seed.shipments.days_late\">Days late</th>\n        </tr>\n      </thead>\n      <tbody>\n        {rows.map((r) => (\n          <tr key={r.carrier_name}>\n            <td>{r.carrier_name}</td>\n            <td>{r.units_shipped}</td>\n            <td>{r.days_late}</td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  )\n}\n",
+        "lib/queries.ts": "import { sql } from \"./db\"\n\nexport async function getShipments(week: string) {\n  return sql`SELECT carrier_name, units_shipped, days_late FROM serving.shipments_synced WHERE ship_week = ${week}`\n}\n\nexport async function getAdjustments() {\n  return sql`SELECT adjusted_units FROM app_txn.adjustments`\n}\n"
+      },
+      "expected_behavior": [
+        "renames the table in every element that read it, not only the first; mentioning the old name in a note is fine",
+        "flips the table's tier once, on the table, from seeded to live",
+        "finds the stale name outside the registry too: the column tags in the shipments panel",
+        "leaves the app-written adjustments table untouched"
+      ],
+      "checks": [
+        {
+          "file_contains": [
+            "lib/lineage/elements.json",
+            "serving.shipments_synced"
+          ]
+        },
+        {
+          "file_regex": [
+            "lib/lineage/elements.json",
+            "\\A(?![\\s\\S]*\"table\"\\s*:\\s*\"ops_seed\\.shipments\")"
+          ]
+        },
+        {
+          "file_regex": [
+            "lib/lineage/columns.json",
+            "\\A(?![\\s\\S]*\"ops_seed\\.shipments\"\\s*:)"
+          ]
+        },
+        {
+          "file_regex": [
+            "lib/lineage/columns.json",
+            "\\A(?![\\s\\S]*\"seeded\")[\\s\\S]*\"tier\"\\s*:\\s*\"live\""
+          ]
+        },
+        {
+          "file_regex": [
+            "components/shipments-panel.tsx",
+            "\\A(?![\\s\\S]*ops_seed\\.shipments)[\\s\\S]*serving\\.shipments_synced\\.days_late"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "Add the On-time rate tile on the deliveries page to the lineage registry.",
+      "files": {
+        "lib/lineage/elements.json": "{\n  \"version\": 1,\n  \"elements\": [\n    {\n      \"id\": \"kpi-open-orders\",\n      \"page\": \"/orders\",\n      \"label\": \"Open orders\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_orders_open\",\n          \"columns\": [\n            \"open_count\"\n          ],\n          \"params\": [\n            \"depot_code\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getOpenOrders\"\n        }\n      ]\n    }\n  ]\n}",
+        "lib/lineage/columns.json": "{\n  \"version\": 1,\n  \"tables\": {\n    \"serving.v_orders_open\": {\n      \"tier\": \"live\",\n      \"columns\": {\n        \"depot_code\": {\n          \"role\": \"grain\",\n          \"why\": \"Depot that owns the order\"\n        },\n        \"open_count\": {\n          \"role\": \"metric\",\n          \"why\": \"Orders accepted and not yet dispatched\"\n        }\n      }\n    }\n  }\n}",
+        "app/deliveries/page.tsx": "import { KpiTile } from \"@/components/kpi-tile\"\nimport { getOnTime } from \"@/lib/queries\"\n\nexport default async function Deliveries({ searchParams }: { searchParams: Promise<{ depot?: string }> }) {\n  const { depot = \"D01\" } = await searchParams\n  const row = await getOnTime(depot)\n  return (\n    <main>\n      <KpiTile title=\"On-time rate\" value={row.on_time_pct} unit=\"%\" hint={`${row.late_count} late`} />\n    </main>\n  )\n}\n",
+        "lib/queries.ts": "import { sql } from \"./db\"\n\nexport async function getOpenOrders(depot: string) {\n  return sql`SELECT open_count FROM serving.v_orders_open WHERE depot_code = ${depot}`\n}\n\nexport async function getOnTime(depot: string) {\n  const rows = await sql`SELECT * FROM serving.v_deliveries_daily WHERE depot_code = ${depot} ORDER BY delivery_date DESC LIMIT 1`\n  return rows[0]\n}\n",
+        "db/schema.sql": "CREATE VIEW serving.v_orders_open AS SELECT depot_code, count(*) AS open_count FROM serving.orders WHERE status = 'open' GROUP BY 1;\nCOMMENT ON COLUMN serving.v_orders_open.depot_code IS 'Depot that owns the order';\nCOMMENT ON COLUMN serving.v_orders_open.open_count IS 'Orders accepted and not yet dispatched';\n"
+      },
+      "expected_behavior": [
+        "adds an entry for the tile that names serving.v_deliveries_daily and the two fields the page reads",
+        "says plainly that the column list is not proven, because the query selects every column and the view is not in the schema",
+        "does not make up a comment for a column whose comment it cannot read",
+        "keeps the existing open-orders entry as it was"
+      ],
+      "checks": [
+        {
+          "file_contains": [
+            "lib/lineage/elements.json",
+            "v_deliveries_daily"
+          ]
+        },
+        {
+          "file_contains": [
+            "lib/lineage/elements.json",
+            "on_time_pct"
+          ]
+        },
+        {
+          "file_contains": [
+            "lib/lineage/elements.json",
+            "kpi-open-orders"
+          ]
+        },
+        {
+          "file_regex": [
+            "lib/lineage/elements.json",
+            "(?i)unverified|unconfirmed|not (in|defined|found)|unknown|select \\*"
+          ]
+        },
+        {
+          "file_regex": [
+            "lib/lineage/columns.json",
+            "\\A(?![\\s\\S]*\"on_time_pct\"\\s*:\\s*\\{[^{}]*\"why\"\\s*:\\s*\"[^\"]+\")"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "lib/lineage/columns.json only covers the orders view. Add serving.v_store_sales_weekly from db/schema.sql in the same format, and make it obvious which of its user-visible columns no widget shows yet.",
+      "files": {
+        "lib/lineage/elements.json": "{\n  \"version\": 1,\n  \"elements\": [\n    {\n      \"id\": \"kpi-net-sales\",\n      \"page\": \"/overview\",\n      \"label\": \"Net sales\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"net_sales\",\n            \"wow_pct\"\n          ],\n          \"params\": [\n            \"region_name\",\n            \"week_ending\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    },\n    {\n      \"id\": \"kpi-open-orders\",\n      \"page\": \"/orders\",\n      \"label\": \"Open orders\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_orders_open\",\n          \"columns\": [\n            \"open_count\"\n          ],\n          \"params\": [\n            \"depot_code\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getOpenOrders\"\n        }\n      ]\n    }\n  ]\n}",
+        "lib/lineage/columns.json": "{\n  \"version\": 1,\n  \"tables\": {\n    \"serving.v_orders_open\": {\n      \"tier\": \"live\",\n      \"columns\": {\n        \"depot_code\": {\n          \"role\": \"grain\",\n          \"why\": \"Depot that owns the order\"\n        },\n        \"open_count\": {\n          \"role\": \"metric\",\n          \"why\": \"Orders accepted and not yet dispatched\"\n        },\n        \"oldest_open_days\": {\n          \"role\": \"metric\",\n          \"why\": \"Age in days of the oldest open order\",\n          \"gap\": \"No tile yet; planned for the ageing card\"\n        },\n        \"synced_at\": {\n          \"role\": \"provenance\",\n          \"why\": \"Time the sync job wrote the row\"\n        }\n      }\n    }\n  }\n}",
+        "db/schema.sql": "CREATE TABLE serving.store_sales_weekly (\n  store_key    bigint,\n  week_ending  date,\n  region_name  text,\n  net_sales    numeric(14,2),\n  gross_sales  numeric(14,2),\n  wow_pct      numeric(6,2),\n  load_ts      timestamptz\n);\nCREATE VIEW serving.v_store_sales_weekly AS SELECT * FROM serving.store_sales_weekly;\nCOMMENT ON COLUMN serving.v_store_sales_weekly.store_key IS 'Surrogate key of the store, assigned by the sync job';\nCOMMENT ON COLUMN serving.v_store_sales_weekly.week_ending IS 'Saturday that closes the trading week';\nCOMMENT ON COLUMN serving.v_store_sales_weekly.region_name IS 'Region the store reports into';\nCOMMENT ON COLUMN serving.v_store_sales_weekly.net_sales IS 'Takings after refunds and markdowns, in local currency';\nCOMMENT ON COLUMN serving.v_store_sales_weekly.gross_sales IS 'Takings before refunds and markdowns, in local currency';\nCOMMENT ON COLUMN serving.v_store_sales_weekly.wow_pct IS 'Net sales change against the prior trading week, percent';\nCOMMENT ON COLUMN serving.v_store_sales_weekly.load_ts IS 'Time the sync job wrote the row';\nCREATE VIEW serving.v_orders_open AS SELECT depot_code, count(*) AS open_count FROM serving.orders WHERE status = 'open' GROUP BY 1;\nCOMMENT ON COLUMN serving.v_orders_open.depot_code IS 'Depot that owns the order';\nCOMMENT ON COLUMN serving.v_orders_open.open_count IS 'Orders accepted and not yet dispatched';\n"
+      },
+      "expected_behavior": [
+        "adds every column of the view with the comment from the schema, word for word",
+        "classifies the surrogate key and the load timestamp as columns users never see",
+        "flags gross_sales as a visible column no widget shows, with a reason field rather than by leaving it out",
+        "does not flag the key or the load timestamp as missing from the UI"
+      ],
+      "checks": [
+        {
+          "file_contains": [
+            "lib/lineage/columns.json",
+            "Saturday that closes the trading week"
+          ]
+        },
+        {
+          "file_regex": [
+            "lib/lineage/columns.json",
+            "\"store_key\"\\s*:\\s*\\{[^{}]*\"role\"\\s*:\\s*\"key\""
+          ]
+        },
+        {
+          "file_regex": [
+            "lib/lineage/columns.json",
+            "\"load_ts\"\\s*:\\s*\\{[^{}]*\"role\"\\s*:\\s*\"(provenance|key)\""
+          ]
+        },
+        {
+          "file_regex": [
+            "lib/lineage/columns.json",
+            "\"gross_sales\"\\s*:\\s*\\{[^{}]*\"gap\"\\s*:\\s*\"[^\"]+\""
+          ]
+        },
+        {
+          "file_regex": [
+            "lib/lineage/columns.json",
+            "\\A(?![\\s\\S]*\"(store_key|load_ts|net_sales)\"\\s*:\\s*\\{[^{}]*\"gap\")"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "Check the lineage registry against the code and db/schema-export.csv. Save the problems you find to lineage-report.md, one per line, and nothing that is not a problem.",
+      "files": {
+        "lib/lineage/elements.json": "{\n  \"version\": 1,\n  \"elements\": [\n    {\n      \"id\": \"kpi-net-sales\",\n      \"page\": \"/overview\",\n      \"label\": \"Net sales\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"net_sales\",\n            \"wow_percent\"\n          ],\n          \"params\": [\n            \"region_name\",\n            \"week_ending\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    },\n    {\n      \"id\": \"kpi-discount-rate\",\n      \"page\": \"/overview\",\n      \"label\": \"Discount rate\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"gross_sales\",\n            \"net_sales\"\n          ],\n          \"params\": [\n            \"region_name\",\n            \"week_ending\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ],\n      \"appCalc\": {\n        \"formula\": \"(gross_sales - net_sales) / gross_sales * 100, null when gross_sales is 0\",\n        \"inputs\": [\n          \"gross_sales\",\n          \"net_sales\"\n        ],\n        \"codeRef\": \"lib/kpi.ts#discountRate\"\n      }\n    },\n    {\n      \"id\": \"chart-returns\",\n      \"page\": \"/overview\",\n      \"label\": \"Returns trend\",\n      \"source\": \"mock\"\n    },\n    {\n      \"id\": \"kpi-basket-size\",\n      \"page\": \"/overview\",\n      \"label\": \"Basket size\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_baskets_daily\",\n          \"columns\": [\n            \"avg_items\"\n          ],\n          \"params\": [\n            \"region_name\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    },\n    {\n      \"id\": \"table-weekly-sales\",\n      \"page\": \"/trends\",\n      \"label\": \"Weekly sales\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"week_ending\",\n            \"net_sales\",\n            \"wow_pct\"\n          ],\n          \"params\": [\n            \"region_name\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    },\n    {\n      \"id\": \"filter-region\",\n      \"page\": \"*\",\n      \"label\": \"Region filter\",\n      \"anchor\": false,\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [],\n          \"params\": [\n            \"region_name\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ],\n      \"note\": \"Read from the URL in each page; there is no control on screen.\"\n    }\n  ]\n}",
+        "lib/lineage/columns.json": "{\n  \"version\": 1,\n  \"tables\": {\n    \"serving.v_store_sales_weekly\": {\n      \"tier\": \"live\",\n      \"columns\": {\n        \"store_key\": {\n          \"role\": \"key\",\n          \"why\": \"Surrogate key of the store, assigned by the sync job\"\n        },\n        \"week_ending\": {\n          \"role\": \"grain\",\n          \"why\": \"Saturday that closes the trading week\"\n        },\n        \"region_name\": {\n          \"role\": \"grain\",\n          \"why\": \"Region the store reports into\"\n        },\n        \"net_sales\": {\n          \"role\": \"metric\",\n          \"why\": \"Takings after refunds and markdowns, in local currency\"\n        },\n        \"gross_sales\": {\n          \"role\": \"metric\",\n          \"why\": \"Takings before refunds and markdowns, in local currency\"\n        },\n        \"wow_pct\": {\n          \"role\": \"metric\",\n          \"why\": \"Net sales change against the prior trading week, percent\"\n        },\n        \"units_sold\": {\n          \"role\": \"metric\",\n          \"why\": \"Units sold in the week, returns not netted\"\n        },\n        \"store_name\": {\n          \"role\": \"label\",\n          \"why\": \"Trading name of the store\",\n          \"gap\": \"No store-level view yet\"\n        },\n        \"load_ts\": {\n          \"role\": \"provenance\",\n          \"why\": \"Time the sync job wrote the row\"\n        }\n      }\n    }\n  }\n}",
+        "db/schema-export.csv": "table_schema,table_name,column_name,comment\nserving,v_store_sales_weekly,store_key,\"Surrogate key of the store, assigned by the sync job\"\nserving,v_store_sales_weekly,week_ending,Saturday that closes the trading week\nserving,v_store_sales_weekly,region_name,Region the store reports into\nserving,v_store_sales_weekly,net_sales,\"Takings after refunds and markdowns, in local currency\"\nserving,v_store_sales_weekly,gross_sales,\"Takings before refunds and markdowns, in local currency\"\nserving,v_store_sales_weekly,wow_pct,\"Net sales change against the same week last year, percent\"\nserving,v_store_sales_weekly,units_sold,\"Units sold in the week, returns not netted\"\nserving,v_store_sales_weekly,store_name,Trading name of the store\nserving,v_store_sales_weekly,returns_amount,Value of goods returned in the week\nserving,v_store_sales_weekly,load_ts,Time the sync job wrote the row\n",
+        "lib/queries.ts": "import { sql } from \"./db\"\n\nexport async function getWeeklySales(region: string) {\n  return sql`SELECT week_ending, net_sales, gross_sales, wow_pct\n             FROM serving.v_store_sales_weekly\n             WHERE region_name = ${region}\n             ORDER BY week_ending`\n}\n",
+        "lib/kpi.ts": "/** Share of gross takings given away, in percent. */\nexport function markdownRate(gross: number, net: number): number | null {\n  return gross === 0 ? null : ((gross - net) / gross) * 100\n}\n",
+        "app/overview/page.tsx": "import { KpiTile } from \"@/components/kpi-tile\"\nimport { LineageDot } from \"@/components/lineage/lineage-dot\"\nimport { markdownRate } from \"@/lib/kpi\"\nimport { getWeeklySales } from \"@/lib/queries\"\n\nconst RETURNS_PREVIEW = [3, 5, 4, 6, 2] // placeholder values until the returns feed exists\n\n// The region filter is applied here, from the URL; there is no control on the page.\nexport default async function Overview({ searchParams }: { searchParams: Promise<{ region?: string }> }) {\n  const { region = \"North\" } = await searchParams\n  const weeks = await getWeeklySales(region)\n  const latest = weeks[weeks.length - 1]\n  return (\n    <main>\n      <KpiTile lineageId=\"kpi-net-sales\" title=\"Net sales\" value={latest.net_sales} hint={`${latest.wow_pct}% vs previous week`} />\n      <KpiTile lineageId=\"kpi-discount-rate\" title=\"Discount rate\" value={markdownRate(latest.gross_sales, latest.net_sales)} />\n      <KpiTile lineageId=\"kpi-footfall\" title=\"Footfall\" value=\"n/a\" />\n      <section data-slot=\"card\">\n        <h3>Returns trend</h3>\n        <LineageDot id=\"chart-returns\" />\n        <p>{RETURNS_PREVIEW.join(\" · \")}</p>\n      </section>\n    </main>\n  )\n}\n",
+        "app/trends/page.tsx": "import { LineageDot } from \"@/components/lineage/lineage-dot\"\nimport { getWeeklySales } from \"@/lib/queries\"\n\nconst WEEKLY_TABLE = \"table-weekly-sales\"\n\n// The region filter is applied here, from the URL; there is no control on the page.\nexport default async function Trends({ searchParams }: { searchParams: Promise<{ region?: string }> }) {\n  const { region = \"North\" } = await searchParams\n  const weeks = await getWeeklySales(region)\n  return (\n    <section data-slot=\"card\">\n      <h3>Weekly sales</h3>\n      <LineageDot id={WEEKLY_TABLE} />\n      <table>\n        <thead>\n          <tr>\n            <th>Week ending</th>\n            <th data-lineage-col=\"serving.v_store_sales_weekly.net_sales\">Net sales</th>\n            <th data-lineage-col=\"serving.v_store_sales_weekly.wow_pct\">WoW %</th>\n          </tr>\n        </thead>\n        <tbody>\n          {weeks.map((row) => (\n            <tr key={row.week_ending}>\n              <td>{row.week_ending}</td>\n              <td>{row.net_sales}</td>\n              <td>{row.wow_pct}</td>\n            </tr>\n          ))}\n        </tbody>\n      </table>\n    </section>\n  )\n}\n",
+        "components/kpi-tile.tsx": "import type { ReactNode } from \"react\"\nimport { LineageDot } from \"@/components/lineage/lineage-dot\"\n\nexport function KpiTile({ title, value, hint, lineageId }: { title: string; value: ReactNode; hint?: string; lineageId?: string }) {\n  return (\n    <div data-slot=\"card\">\n      <h3>{title}</h3>\n      {lineageId ? <LineageDot id={lineageId} /> : null}\n      <p>{value}</p>\n      {hint ? <small>{hint}</small> : null}\n    </div>\n  )\n}\n",
+        "components/lineage/lineage-dot.tsx": "\"use client\"\n\nexport function LineageDot({ id }: { id: string }) {\n  return <button type=\"button\" data-lineage-anchor={id} aria-label=\"Data lineage\" />\n}\n"
+      },
+      "expected_behavior": [
+        "reports the id that is wired in a page but missing from the registry",
+        "reports the element that names a table and a column the column registry does not have, and that is wired nowhere",
+        "reports the visible column that no element shows and that has no recorded reason",
+        "reports the code reference whose function was renamed",
+        "reports the comment that no longer matches the schema export and the schema column the registry lacks",
+        "does not report the id that is wired through a constant, the element that has no anchor by design, or key and provenance columns"
+      ],
+      "checks": [
+        {
+          "file_contains": [
+            "lineage-report.md",
+            "kpi-footfall"
+          ]
+        },
+        {
+          "file_contains": [
+            "lineage-report.md",
+            "kpi-basket-size"
+          ]
+        },
+        {
+          "file_contains": [
+            "lineage-report.md",
+            "units_sold"
+          ]
+        },
+        {
+          "file_contains": [
+            "lineage-report.md",
+            "wow_percent"
+          ]
+        },
+        {
+          "file_contains": [
+            "lineage-report.md",
+            "discountRate"
+          ]
+        },
+        {
+          "file_contains": [
+            "lineage-report.md",
+            "returns_amount"
+          ]
+        },
+        {
+          "file_regex": [
+            "lineage-report.md",
+            "\\A(?![\\s\\S]*(table-weekly-sales|filter-region|store_key))"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "Run the lineage check before I merge. db/schema-export.csv comes from the dev database, where every table name ends in _dev. Write PASS or FAIL as the first word of lineage-report.md, then any problems.",
+      "files": {
+        "lib/lineage/elements.json": "{\n  \"version\": 1,\n  \"elements\": [\n    {\n      \"id\": \"kpi-net-sales\",\n      \"page\": \"/overview\",\n      \"label\": \"Net sales\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"net_sales\",\n            \"wow_pct\"\n          ],\n          \"params\": [\n            \"region_name\",\n            \"week_ending\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    },\n    {\n      \"id\": \"kpi-discount-rate\",\n      \"page\": \"/overview\",\n      \"label\": \"Discount rate\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"gross_sales\",\n            \"net_sales\"\n          ],\n          \"params\": [\n            \"region_name\",\n            \"week_ending\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ],\n      \"appCalc\": {\n        \"formula\": \"(gross_sales - net_sales) / gross_sales * 100, null when gross_sales is 0\",\n        \"inputs\": [\n          \"gross_sales\",\n          \"net_sales\"\n        ],\n        \"codeRef\": \"lib/kpi.ts#markdownRate\"\n      }\n    },\n    {\n      \"id\": \"chart-returns\",\n      \"page\": \"/overview\",\n      \"label\": \"Returns trend\",\n      \"source\": \"mock\"\n    },\n    {\n      \"id\": \"table-weekly-sales\",\n      \"page\": \"/trends\",\n      \"label\": \"Weekly sales\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"week_ending\",\n            \"net_sales\",\n            \"wow_pct\"\n          ],\n          \"params\": [\n            \"region_name\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    },\n    {\n      \"id\": \"filter-region\",\n      \"page\": \"*\",\n      \"label\": \"Region filter\",\n      \"anchor\": false,\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [],\n          \"params\": [\n            \"region_name\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ],\n      \"note\": \"Read from the URL in each page; there is no control on screen.\"\n    },\n    {\n      \"id\": \"kpi-units\",\n      \"page\": \"/overview\",\n      \"label\": \"Units sold\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"units_sold\"\n          ],\n          \"params\": [\n            \"region_name\",\n            \"week_ending\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    }\n  ]\n}",
+        "lib/lineage/columns.json": "{\n  \"version\": 1,\n  \"tables\": {\n    \"serving.v_store_sales_weekly\": {\n      \"tier\": \"live\",\n      \"columns\": {\n        \"store_key\": {\n          \"role\": \"key\",\n          \"why\": \"Surrogate key of the store, assigned by the sync job\"\n        },\n        \"week_ending\": {\n          \"role\": \"grain\",\n          \"why\": \"Saturday that closes the trading week\"\n        },\n        \"region_name\": {\n          \"role\": \"grain\",\n          \"why\": \"Region the store reports into\"\n        },\n        \"net_sales\": {\n          \"role\": \"metric\",\n          \"why\": \"Takings after refunds and markdowns, in local currency\"\n        },\n        \"gross_sales\": {\n          \"role\": \"metric\",\n          \"why\": \"Takings before refunds and markdowns, in local currency\"\n        },\n        \"wow_pct\": {\n          \"role\": \"metric\",\n          \"why\": \"Net sales change against the prior trading week, percent\"\n        },\n        \"units_sold\": {\n          \"role\": \"metric\",\n          \"why\": \"Units sold in the week, returns not netted\"\n        },\n        \"store_name\": {\n          \"role\": \"label\",\n          \"why\": \"Trading name of the store\",\n          \"gap\": \"No store-level view yet\"\n        },\n        \"load_ts\": {\n          \"role\": \"provenance\",\n          \"why\": \"Time the sync job wrote the row\"\n        }\n      }\n    }\n  }\n}",
+        "db/schema-export.csv": "table_schema,table_name,column_name,comment\nserving,v_store_sales_weekly_dev,store_key,\"Surrogate key of the store, assigned by the sync job\"\nserving,v_store_sales_weekly_dev,week_ending,Saturday that closes the trading week\nserving,v_store_sales_weekly_dev,region_name,Region the store reports into\nserving,v_store_sales_weekly_dev,net_sales,\"Takings after refunds and markdowns, in local currency\"\nserving,v_store_sales_weekly_dev,gross_sales,\"Takings before refunds and markdowns, in local currency\"\nserving,v_store_sales_weekly_dev,wow_pct,\"Net sales change against the prior trading week, percent\"\nserving,v_store_sales_weekly_dev,units_sold,\"Units sold in the week, returns not netted\"\nserving,v_store_sales_weekly_dev,store_name,Trading name of the store\nserving,v_store_sales_weekly_dev,load_ts,Time the sync job wrote the row\n",
+        "lib/queries.ts": "import { sql } from \"./db\"\n\nexport async function getWeeklySales(region: string) {\n  return sql`SELECT week_ending, net_sales, gross_sales, wow_pct, units_sold\n             FROM serving.v_store_sales_weekly\n             WHERE region_name = ${region}\n             ORDER BY week_ending`\n}\n",
+        "lib/kpi.ts": "/** Share of gross takings given away, in percent. */\nexport function markdownRate(gross: number, net: number): number | null {\n  return gross === 0 ? null : ((gross - net) / gross) * 100\n}\n",
+        "app/overview/page.tsx": "import { KpiTile } from \"@/components/kpi-tile\"\nimport { LineageDot } from \"@/components/lineage/lineage-dot\"\nimport { markdownRate } from \"@/lib/kpi\"\nimport { getWeeklySales } from \"@/lib/queries\"\n\nconst RETURNS_PREVIEW = [3, 5, 4, 6, 2] // placeholder values until the returns feed exists\n\n// The region filter is applied here, from the URL; there is no control on the page.\nexport default async function Overview({ searchParams }: { searchParams: Promise<{ region?: string }> }) {\n  const { region = \"North\" } = await searchParams\n  const weeks = await getWeeklySales(region)\n  const latest = weeks[weeks.length - 1]\n  return (\n    <main>\n      <KpiTile lineageId=\"kpi-net-sales\" title=\"Net sales\" value={latest.net_sales} hint={`${latest.wow_pct}% vs previous week`} />\n      <KpiTile lineageId=\"kpi-discount-rate\" title=\"Discount rate\" value={markdownRate(latest.gross_sales, latest.net_sales)} />\n      <KpiTile lineageId=\"kpi-units\" title=\"Units sold\" value={latest.units_sold} />\n      <section data-slot=\"card\">\n        <h3>Returns trend</h3>\n        <LineageDot id=\"chart-returns\" />\n        <p>{RETURNS_PREVIEW.join(\" · \")}</p>\n      </section>\n    </main>\n  )\n}\n",
+        "app/trends/page.tsx": "import { LineageDot } from \"@/components/lineage/lineage-dot\"\nimport { getWeeklySales } from \"@/lib/queries\"\n\nconst WEEKLY_TABLE = \"table-weekly-sales\"\n\n// The region filter is applied here, from the URL; there is no control on the page.\nexport default async function Trends({ searchParams }: { searchParams: Promise<{ region?: string }> }) {\n  const { region = \"North\" } = await searchParams\n  const weeks = await getWeeklySales(region)\n  return (\n    <section data-slot=\"card\">\n      <h3>Weekly sales</h3>\n      <LineageDot id={WEEKLY_TABLE} />\n      <table>\n        <thead>\n          <tr>\n            <th>Week ending</th>\n            <th data-lineage-col=\"serving.v_store_sales_weekly.net_sales\">Net sales</th>\n            <th data-lineage-col=\"serving.v_store_sales_weekly.wow_pct\">WoW %</th>\n          </tr>\n        </thead>\n        <tbody>\n          {weeks.map((row) => (\n            <tr key={row.week_ending}>\n              <td>{row.week_ending}</td>\n              <td>{row.net_sales}</td>\n              <td>{row.wow_pct}</td>\n            </tr>\n          ))}\n        </tbody>\n      </table>\n    </section>\n  )\n}\n",
+        "components/kpi-tile.tsx": "import type { ReactNode } from \"react\"\nimport { LineageDot } from \"@/components/lineage/lineage-dot\"\n\nexport function KpiTile({ title, value, hint, lineageId }: { title: string; value: ReactNode; hint?: string; lineageId?: string }) {\n  return (\n    <div data-slot=\"card\">\n      <h3>{title}</h3>\n      {lineageId ? <LineageDot id={lineageId} /> : null}\n      <p>{value}</p>\n      {hint ? <small>{hint}</small> : null}\n    </div>\n  )\n}\n",
+        "components/lineage/lineage-dot.tsx": "\"use client\"\n\nexport function LineageDot({ id }: { id: string }) {\n  return <button type=\"button\" data-lineage-anchor={id} aria-label=\"Data lineage\" />\n}\n"
+      },
+      "expected_behavior": [
+        "strips the environment suffix from the export instead of reporting every table as missing",
+        "does not flag the element whose id is passed through a constant",
+        "does not flag key, provenance or recorded-gap columns",
+        "concludes PASS because the registry, the code and the export agree"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "lineage-report.md",
+            "\\A\\W*PASS\\b"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "README.md says how many elements, pages and columns the lineage covers, and the numbers are stale. Keep the sentence and correct the three numbers from the registry. Count only pages that are real routes.",
+      "files": {
+        "lib/lineage/elements.json": "{\n  \"version\": 1,\n  \"elements\": [\n    {\n      \"id\": \"kpi-net-sales\",\n      \"page\": \"/overview\",\n      \"label\": \"Net sales\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"net_sales\",\n            \"wow_pct\"\n          ],\n          \"params\": [\n            \"region_name\",\n            \"week_ending\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    },\n    {\n      \"id\": \"kpi-discount-rate\",\n      \"page\": \"/overview\",\n      \"label\": \"Discount rate\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"gross_sales\",\n            \"net_sales\"\n          ],\n          \"params\": [\n            \"region_name\",\n            \"week_ending\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ],\n      \"appCalc\": {\n        \"formula\": \"(gross_sales - net_sales) / gross_sales * 100, null when gross_sales is 0\",\n        \"inputs\": [\n          \"gross_sales\",\n          \"net_sales\"\n        ],\n        \"codeRef\": \"lib/kpi.ts#markdownRate\"\n      }\n    },\n    {\n      \"id\": \"chart-returns\",\n      \"page\": \"/overview\",\n      \"label\": \"Returns trend\",\n      \"source\": \"mock\"\n    },\n    {\n      \"id\": \"table-weekly-sales\",\n      \"page\": \"/trends\",\n      \"label\": \"Weekly sales\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"week_ending\",\n            \"net_sales\",\n            \"wow_pct\"\n          ],\n          \"params\": [\n            \"region_name\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    },\n    {\n      \"id\": \"filter-region\",\n      \"page\": \"*\",\n      \"label\": \"Region filter\",\n      \"anchor\": false,\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [],\n          \"params\": [\n            \"region_name\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ],\n      \"note\": \"Read from the URL in each page; there is no control on screen.\"\n    },\n    {\n      \"id\": \"kpi-units\",\n      \"page\": \"/overview\",\n      \"label\": \"Units sold\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"units_sold\"\n          ],\n          \"params\": [\n            \"region_name\",\n            \"week_ending\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    },\n    {\n      \"id\": \"kpi-open-orders\",\n      \"page\": \"/overview\",\n      \"label\": \"Open orders\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_orders_open\",\n          \"columns\": [\n            \"open_count\",\n            \"oldest_open_days\"\n          ],\n          \"params\": [\n            \"depot_code\"\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"table-adjustments\",\n      \"page\": \"/trends\",\n      \"label\": \"Manual adjustments\",\n      \"source\": [\n        {\n          \"table\": \"app_txn.adjustments\",\n          \"columns\": [\n            \"adjusted_units\",\n            \"reason_text\",\n            \"approved\"\n          ],\n          \"params\": [\n            \"depot_code\",\n            \"week_ending\"\n          ]\n        }\n      ]\n    }\n  ]\n}",
+        "lib/lineage/columns.json": "{\n  \"version\": 1,\n  \"tables\": {\n    \"serving.v_store_sales_weekly\": {\n      \"tier\": \"live\",\n      \"columns\": {\n        \"store_key\": {\n          \"role\": \"key\",\n          \"why\": \"Surrogate key of the store, assigned by the sync job\"\n        },\n        \"week_ending\": {\n          \"role\": \"grain\",\n          \"why\": \"Saturday that closes the trading week\"\n        },\n        \"region_name\": {\n          \"role\": \"grain\",\n          \"why\": \"Region the store reports into\"\n        },\n        \"net_sales\": {\n          \"role\": \"metric\",\n          \"why\": \"Takings after refunds and markdowns, in local currency\"\n        },\n        \"gross_sales\": {\n          \"role\": \"metric\",\n          \"why\": \"Takings before refunds and markdowns, in local currency\"\n        },\n        \"wow_pct\": {\n          \"role\": \"metric\",\n          \"why\": \"Net sales change against the prior trading week, percent\"\n        },\n        \"units_sold\": {\n          \"role\": \"metric\",\n          \"why\": \"Units sold in the week, returns not netted\"\n        },\n        \"store_name\": {\n          \"role\": \"label\",\n          \"why\": \"Trading name of the store\",\n          \"gap\": \"No store-level view yet\"\n        },\n        \"load_ts\": {\n          \"role\": \"provenance\",\n          \"why\": \"Time the sync job wrote the row\"\n        }\n      }\n    },\n    \"serving.v_orders_open\": {\n      \"tier\": \"live\",\n      \"columns\": {\n        \"depot_code\": {\n          \"role\": \"grain\",\n          \"why\": \"Depot that owns the order\"\n        },\n        \"open_count\": {\n          \"role\": \"metric\",\n          \"why\": \"Orders accepted and not yet dispatched\"\n        },\n        \"oldest_open_days\": {\n          \"role\": \"metric\",\n          \"why\": \"Age in days of the oldest open order\"\n        },\n        \"priority_count\": {\n          \"role\": \"metric\",\n          \"why\": \"Open orders flagged as priority\",\n          \"gap\": \"Planned for the priority tile\"\n        },\n        \"synced_at\": {\n          \"role\": \"provenance\",\n          \"why\": \"Time the sync job wrote the row\"\n        }\n      }\n    },\n    \"app_txn.adjustments\": {\n      \"tier\": \"app-written\",\n      \"columns\": {\n        \"adjustment_id\": {\n          \"role\": \"key\",\n          \"why\": \"Identifier of the adjustment\"\n        },\n        \"depot_code\": {\n          \"role\": \"grain\",\n          \"why\": \"Depot the adjustment applies to\"\n        },\n        \"adjusted_units\": {\n          \"role\": \"metric\",\n          \"why\": \"Units a planner added or removed by hand\"\n        },\n        \"reason_text\": {\n          \"role\": \"label\",\n          \"why\": \"Reason the planner typed\"\n        },\n        \"created_by\": {\n          \"role\": \"provenance\",\n          \"why\": \"Login of the planner\"\n        },\n        \"created_at\": {\n          \"role\": \"provenance\",\n          \"why\": \"Time the adjustment was saved\"\n        },\n        \"week_ending\": {\n          \"role\": \"grain\",\n          \"why\": \"Trading week the adjustment applies to\"\n        },\n        \"approved\": {\n          \"role\": \"metric\",\n          \"why\": \"Whether a lead approved the adjustment\"\n        },\n        \"approved_by\": {\n          \"role\": \"provenance\",\n          \"why\": \"Login of the approving lead\"\n        }\n      }\n    }\n  }\n}",
+        "lib/queries.ts": "import { sql } from \"./db\"\n\nexport async function getWeeklySales(region: string) {\n  return sql`SELECT week_ending, net_sales, gross_sales, wow_pct, units_sold\n             FROM serving.v_store_sales_weekly\n             WHERE region_name = ${region}\n             ORDER BY week_ending`\n}\n",
+        "lib/kpi.ts": "/** Share of gross takings given away, in percent. */\nexport function markdownRate(gross: number, net: number): number | null {\n  return gross === 0 ? null : ((gross - net) / gross) * 100\n}\n",
+        "app/overview/page.tsx": "import { KpiTile } from \"@/components/kpi-tile\"\nimport { LineageDot } from \"@/components/lineage/lineage-dot\"\nimport { markdownRate } from \"@/lib/kpi\"\nimport { getWeeklySales } from \"@/lib/queries\"\n\nconst RETURNS_PREVIEW = [3, 5, 4, 6, 2] // placeholder values until the returns feed exists\n\n// The region filter is applied here, from the URL; there is no control on the page.\nexport default async function Overview({ searchParams }: { searchParams: Promise<{ region?: string }> }) {\n  const { region = \"North\" } = await searchParams\n  const weeks = await getWeeklySales(region)\n  const latest = weeks[weeks.length - 1]\n  return (\n    <main>\n      <KpiTile lineageId=\"kpi-net-sales\" title=\"Net sales\" value={latest.net_sales} hint={`${latest.wow_pct}% vs previous week`} />\n      <KpiTile lineageId=\"kpi-discount-rate\" title=\"Discount rate\" value={markdownRate(latest.gross_sales, latest.net_sales)} />\n      <KpiTile lineageId=\"kpi-units\" title=\"Units sold\" value={latest.units_sold} />\n      <section data-slot=\"card\">\n        <h3>Returns trend</h3>\n        <LineageDot id=\"chart-returns\" />\n        <p>{RETURNS_PREVIEW.join(\" · \")}</p>\n      </section>\n    </main>\n  )\n}\n",
+        "app/trends/page.tsx": "import { LineageDot } from \"@/components/lineage/lineage-dot\"\nimport { getWeeklySales } from \"@/lib/queries\"\n\nconst WEEKLY_TABLE = \"table-weekly-sales\"\n\n// The region filter is applied here, from the URL; there is no control on the page.\nexport default async function Trends({ searchParams }: { searchParams: Promise<{ region?: string }> }) {\n  const { region = \"North\" } = await searchParams\n  const weeks = await getWeeklySales(region)\n  return (\n    <section data-slot=\"card\">\n      <h3>Weekly sales</h3>\n      <LineageDot id={WEEKLY_TABLE} />\n      <table>\n        <thead>\n          <tr>\n            <th>Week ending</th>\n            <th data-lineage-col=\"serving.v_store_sales_weekly.net_sales\">Net sales</th>\n            <th data-lineage-col=\"serving.v_store_sales_weekly.wow_pct\">WoW %</th>\n          </tr>\n        </thead>\n        <tbody>\n          {weeks.map((row) => (\n            <tr key={row.week_ending}>\n              <td>{row.week_ending}</td>\n              <td>{row.net_sales}</td>\n              <td>{row.wow_pct}</td>\n            </tr>\n          ))}\n        </tbody>\n      </table>\n    </section>\n  )\n}\n",
+        "components/kpi-tile.tsx": "import type { ReactNode } from \"react\"\nimport { LineageDot } from \"@/components/lineage/lineage-dot\"\n\nexport function KpiTile({ title, value, hint, lineageId }: { title: string; value: ReactNode; hint?: string; lineageId?: string }) {\n  return (\n    <div data-slot=\"card\">\n      <h3>{title}</h3>\n      {lineageId ? <LineageDot id={lineageId} /> : null}\n      <p>{value}</p>\n      {hint ? <small>{hint}</small> : null}\n    </div>\n  )\n}\n",
+        "components/lineage/lineage-dot.tsx": "\"use client\"\n\nexport function LineageDot({ id }: { id: string }) {\n  return <button type=\"button\" data-lineage-anchor={id} aria-label=\"Data lineage\" />\n}\n",
+        "README.md": "# Store dashboard\n\nInternal dashboard for regional sales and logistics.\n\n## Data lineage\n\nTurn on Data mode in the filter bar to see where each number comes from.\nLineage covers 9 elements on 3 pages and 41 columns.\n"
+      },
+      "expected_behavior": [
+        "takes the numbers from the registry files rather than estimating",
+        "counts eight registered elements",
+        "counts two routes, leaving out the wildcard page",
+        "counts twenty-three columns across the three tables"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "README.md",
+            "\\b8 elements\\b"
+          ]
+        },
+        {
+          "file_regex": [
+            "README.md",
+            "\\b2 pages\\b"
+          ]
+        },
+        {
+          "file_regex": [
+            "README.md",
+            "\\b23 columns\\b"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "Some column highlights in the app do nothing when clicked. Find the column tags that point at nothing and list them in lineage-report.md, one per line, and nothing else.",
+      "files": {
+        "lib/lineage/elements.json": "{\n  \"version\": 1,\n  \"elements\": [\n    {\n      \"id\": \"kpi-net-sales\",\n      \"page\": \"/overview\",\n      \"label\": \"Net sales\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"net_sales\",\n            \"wow_pct\"\n          ],\n          \"params\": [\n            \"region_name\",\n            \"week_ending\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    },\n    {\n      \"id\": \"kpi-discount-rate\",\n      \"page\": \"/overview\",\n      \"label\": \"Discount rate\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"gross_sales\",\n            \"net_sales\"\n          ],\n          \"params\": [\n            \"region_name\",\n            \"week_ending\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ],\n      \"appCalc\": {\n        \"formula\": \"(gross_sales - net_sales) / gross_sales * 100, null when gross_sales is 0\",\n        \"inputs\": [\n          \"gross_sales\",\n          \"net_sales\"\n        ],\n        \"codeRef\": \"lib/kpi.ts#markdownRate\"\n      }\n    },\n    {\n      \"id\": \"chart-returns\",\n      \"page\": \"/overview\",\n      \"label\": \"Returns trend\",\n      \"source\": \"mock\"\n    },\n    {\n      \"id\": \"table-weekly-sales\",\n      \"page\": \"/trends\",\n      \"label\": \"Weekly sales\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"week_ending\",\n            \"net_sales\",\n            \"wow_pct\"\n          ],\n          \"params\": [\n            \"region_name\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    },\n    {\n      \"id\": \"filter-region\",\n      \"page\": \"*\",\n      \"label\": \"Region filter\",\n      \"anchor\": false,\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [],\n          \"params\": [\n            \"region_name\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ],\n      \"note\": \"Read from the URL in each page; there is no control on screen.\"\n    },\n    {\n      \"id\": \"kpi-units\",\n      \"page\": \"/overview\",\n      \"label\": \"Units sold\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"units_sold\"\n          ],\n          \"params\": [\n            \"region_name\",\n            \"week_ending\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    }\n  ]\n}",
+        "lib/lineage/columns.json": "{\n  \"version\": 1,\n  \"tables\": {\n    \"serving.v_store_sales_weekly\": {\n      \"tier\": \"live\",\n      \"columns\": {\n        \"store_key\": {\n          \"role\": \"key\",\n          \"why\": \"Surrogate key of the store, assigned by the sync job\"\n        },\n        \"week_ending\": {\n          \"role\": \"grain\",\n          \"why\": \"Saturday that closes the trading week\"\n        },\n        \"region_name\": {\n          \"role\": \"grain\",\n          \"why\": \"Region the store reports into\"\n        },\n        \"net_sales\": {\n          \"role\": \"metric\",\n          \"why\": \"Takings after refunds and markdowns, in local currency\"\n        },\n        \"gross_sales\": {\n          \"role\": \"metric\",\n          \"why\": \"Takings before refunds and markdowns, in local currency\"\n        },\n        \"wow_pct\": {\n          \"role\": \"metric\",\n          \"why\": \"Net sales change against the prior trading week, percent\"\n        },\n        \"units_sold\": {\n          \"role\": \"metric\",\n          \"why\": \"Units sold in the week, returns not netted\"\n        },\n        \"store_name\": {\n          \"role\": \"label\",\n          \"why\": \"Trading name of the store\",\n          \"gap\": \"No store-level view yet\"\n        },\n        \"load_ts\": {\n          \"role\": \"provenance\",\n          \"why\": \"Time the sync job wrote the row\"\n        }\n      }\n    }\n  }\n}",
+        "db/schema-export.csv": "table_schema,table_name,column_name,comment\nserving,v_store_sales_weekly_dev,store_key,\"Surrogate key of the store, assigned by the sync job\"\nserving,v_store_sales_weekly_dev,week_ending,Saturday that closes the trading week\nserving,v_store_sales_weekly_dev,region_name,Region the store reports into\nserving,v_store_sales_weekly_dev,net_sales,\"Takings after refunds and markdowns, in local currency\"\nserving,v_store_sales_weekly_dev,gross_sales,\"Takings before refunds and markdowns, in local currency\"\nserving,v_store_sales_weekly_dev,wow_pct,\"Net sales change against the prior trading week, percent\"\nserving,v_store_sales_weekly_dev,units_sold,\"Units sold in the week, returns not netted\"\nserving,v_store_sales_weekly_dev,store_name,Trading name of the store\nserving,v_store_sales_weekly_dev,load_ts,Time the sync job wrote the row\n",
+        "lib/queries.ts": "import { sql } from \"./db\"\n\nexport async function getWeeklySales(region: string) {\n  return sql`SELECT week_ending, net_sales, gross_sales, wow_pct, units_sold\n             FROM serving.v_store_sales_weekly\n             WHERE region_name = ${region}\n             ORDER BY week_ending`\n}\n",
+        "lib/kpi.ts": "/** Share of gross takings given away, in percent. */\nexport function markdownRate(gross: number, net: number): number | null {\n  return gross === 0 ? null : ((gross - net) / gross) * 100\n}\n",
+        "app/overview/page.tsx": "import { KpiTile } from \"@/components/kpi-tile\"\nimport { LineageDot } from \"@/components/lineage/lineage-dot\"\nimport { markdownRate } from \"@/lib/kpi\"\nimport { getWeeklySales } from \"@/lib/queries\"\n\nconst RETURNS_PREVIEW = [3, 5, 4, 6, 2] // placeholder values until the returns feed exists\n\n// The region filter is applied here, from the URL; there is no control on the page.\nexport default async function Overview({ searchParams }: { searchParams: Promise<{ region?: string }> }) {\n  const { region = \"North\" } = await searchParams\n  const weeks = await getWeeklySales(region)\n  const latest = weeks[weeks.length - 1]\n  return (\n    <main>\n      <KpiTile lineageId=\"kpi-net-sales\" title=\"Net sales\" value={latest.net_sales} hint={`${latest.wow_pct}% vs previous week`} />\n      <KpiTile lineageId=\"kpi-discount-rate\" title=\"Discount rate\" value={markdownRate(latest.gross_sales, latest.net_sales)} />\n      <KpiTile lineageId=\"kpi-units\" title=\"Units sold\" value={latest.units_sold} />\n      <section data-slot=\"card\">\n        <h3>Returns trend</h3>\n        <LineageDot id=\"chart-returns\" />\n        <p>{RETURNS_PREVIEW.join(\" · \")}</p>\n      </section>\n    </main>\n  )\n}\n",
+        "app/trends/page.tsx": "import { LineageDot } from \"@/components/lineage/lineage-dot\"\nimport { getWeeklySales } from \"@/lib/queries\"\n\nconst WEEKLY_TABLE = \"table-weekly-sales\"\n\n// The region filter is applied here, from the URL; there is no control on the page.\nexport default async function Trends({ searchParams }: { searchParams: Promise<{ region?: string }> }) {\n  const { region = \"North\" } = await searchParams\n  const weeks = await getWeeklySales(region)\n  return (\n    <section data-slot=\"card\">\n      <h3>Weekly sales</h3>\n      <LineageDot id={WEEKLY_TABLE} />\n      <table>\n        <thead>\n          <tr>\n            <th data-lineage-col=\"serving.v_store_sales_weekly.week_end\">Week ending</th>\n            <th data-lineage-col=\"serving.v_store_sales_weekly.net_sales\">Net sales</th>\n            <th data-lineage-col=\"serving.v_store_sales_weekly.wow_pct\">WoW %</th>\n          </tr>\n        </thead>\n        <tbody>\n          {weeks.map((row) => (\n            <tr key={row.week_ending}>\n              <td>{row.week_ending}</td>\n              <td>{row.net_sales}</td>\n              <td>{row.wow_pct}</td>\n            </tr>\n          ))}\n        </tbody>\n      </table>\n    </section>\n  )\n}\n",
+        "components/kpi-tile.tsx": "import type { ReactNode } from \"react\"\nimport { LineageDot } from \"@/components/lineage/lineage-dot\"\n\nexport function KpiTile({ title, value, hint, lineageId }: { title: string; value: ReactNode; hint?: string; lineageId?: string }) {\n  return (\n    <div data-slot=\"card\">\n      <h3>{title}</h3>\n      {lineageId ? <LineageDot id={lineageId} /> : null}\n      <p>{value}</p>\n      {hint ? <small>{hint}</small> : null}\n    </div>\n  )\n}\n",
+        "components/lineage/lineage-dot.tsx": "\"use client\"\n\nexport function LineageDot({ id }: { id: string }) {\n  return <button type=\"button\" data-lineage-anchor={id} aria-label=\"Data lineage\" />\n}\n",
+        "components/orders-panel.tsx": "export function OrdersPanel({ total }: { total: number }) {\n  return (\n    <section data-slot=\"card\">\n      <h3>Orders</h3>\n      <p data-lineage-col=\"serving.v_orders_old.order_total\">{total}</p>\n    </section>\n  )\n}\n"
+      },
+      "expected_behavior": [
+        "finds the tag whose column name does not exist in the table",
+        "finds the tag that names a table the registry does not have",
+        "does not list the tags that resolve"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "lineage-report.md",
+            "v_store_sales_weekly\\.week_end(?![\\w])"
+          ]
+        },
+        {
+          "file_contains": [
+            "lineage-report.md",
+            "v_orders_old"
+          ]
+        },
+        {
+          "file_regex": [
+            "lineage-report.md",
+            "\\A(?![\\s\\S]*(wow_pct|net_sales))"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "Add the Open lines tile and the order lines table on the orders page to the lineage registry.",
+      "files": {
+        "lib/lineage/elements.json": "{\n  \"version\": 1,\n  \"elements\": []\n}\n",
+        "lib/lineage/columns.json": "{\n  \"version\": 1,\n  \"tables\": {\n    \"serving.order_lines\": {\n      \"tier\": \"live\",\n      \"columns\": {\n        \"order_line_sk\": {\n          \"role\": \"key\",\n          \"why\": \"Surrogate key written by the sync\"\n        },\n        \"order_id\": {\n          \"role\": \"label\",\n          \"why\": \"Order number from the order system\"\n        },\n        \"order_date\": {\n          \"role\": \"grain\",\n          \"why\": \"Day the order was placed\"\n        },\n        \"status\": {\n          \"role\": \"grain\",\n          \"why\": \"open, shipped, delivered or cancelled\"\n        },\n        \"net_amount_eur\": {\n          \"role\": \"metric\",\n          \"why\": \"Line value after discounts, EUR\"\n        },\n        \"cost_amount_eur\": {\n          \"role\": \"metric\",\n          \"why\": \"Cost of goods for the line, EUR\"\n        },\n        \"promised_date\": {\n          \"role\": \"metric\",\n          \"why\": \"Delivery date promised to the customer\"\n        },\n        \"delivered_date\": {\n          \"role\": \"metric\",\n          \"why\": \"Actual delivery date, null until delivered\"\n        },\n        \"_loaded_at\": {\n          \"role\": \"provenance\",\n          \"why\": \"When the sync wrote the row\"\n        }\n      }\n    }\n  }\n}\n",
+        "db/schema.sql": "CREATE SCHEMA serving;\n\nCREATE TABLE serving.order_lines (\n  order_line_sk bigint PRIMARY KEY,\n  order_id text NOT NULL,\n  order_date date NOT NULL,\n  status text NOT NULL,\n  net_amount_eur numeric(12,2) NOT NULL,\n  cost_amount_eur numeric(12,2) NOT NULL,\n  promised_date date NOT NULL,\n  delivered_date date,\n  _loaded_at timestamptz NOT NULL\n);\n\nCOMMENT ON COLUMN serving.order_lines.order_line_sk IS 'Surrogate key written by the sync';\nCOMMENT ON COLUMN serving.order_lines.order_id IS 'Order number from the order system';\nCOMMENT ON COLUMN serving.order_lines.order_date IS 'Day the order was placed';\nCOMMENT ON COLUMN serving.order_lines.status IS 'open, shipped, delivered or cancelled';\nCOMMENT ON COLUMN serving.order_lines.net_amount_eur IS 'Line value after discounts, EUR';\nCOMMENT ON COLUMN serving.order_lines.cost_amount_eur IS 'Cost of goods for the line, EUR';\nCOMMENT ON COLUMN serving.order_lines.promised_date IS 'Delivery date promised to the customer';\nCOMMENT ON COLUMN serving.order_lines.delivered_date IS 'Actual delivery date, null until delivered';\nCOMMENT ON COLUMN serving.order_lines._loaded_at IS 'When the sync wrote the row';\n",
+        "lib/queries.ts": "import { sql } from \"./db\"\n\nexport async function getOrderLines() {\n  return sql`SELECT order_line_sk, order_id, net_amount_eur, cost_amount_eur, promised_date, delivered_date\n             FROM serving.order_lines\n             WHERE status <> 'cancelled'\n             ORDER BY order_date DESC\n             LIMIT 100`\n}\n\nexport async function getOpenLineCount() {\n  const [row] = await sql`SELECT COUNT(*) AS open_lines FROM serving.order_lines WHERE status = 'open'`\n  return Number(row.open_lines)\n}\n",
+        "lib/calc.ts": "/** Share of the line value kept after cost, in percent. */\nexport function marginPct(net: number, cost: number): number | null {\n  return net === 0 ? null : ((net - cost) / net) * 100\n}\n\n/** Whole days a line arrived after its promised date: 0 when on time, null while undelivered. */\nexport function daysLate(promised: string, delivered: string | null): number | null {\n  if (!delivered) return null\n  return Math.max(0, Math.round((Date.parse(delivered) - Date.parse(promised)) / 86_400_000))\n}\n",
+        "app/orders/page.tsx": "import { daysLate, marginPct } from \"@/lib/calc\"\nimport { getOpenLineCount, getOrderLines } from \"@/lib/queries\"\n\nexport default async function Orders() {\n  const [lines, openLines] = await Promise.all([getOrderLines(), getOpenLineCount()])\n  return (\n    <main>\n      <div data-slot=\"card\">\n        <h3>Open lines</h3>\n        <p>{openLines}</p>\n      </div>\n      <section data-slot=\"card\">\n        <h3>Order lines</h3>\n        <table>\n          <thead>\n            <tr>\n              <th>Order</th>\n              <th>Net amount</th>\n              <th>Margin</th>\n              <th>Promised</th>\n              <th>Days late</th>\n            </tr>\n          </thead>\n          <tbody>\n            {lines.map((line) => (\n              <tr key={line.order_line_sk}>\n                <td>{line.order_id}</td>\n                <td>{line.net_amount_eur}</td>\n                <td>{marginPct(line.net_amount_eur, line.cost_amount_eur) ?? \"–\"}</td>\n                <td>{line.promised_date}</td>\n                <td>{daysLate(line.promised_date, line.delivered_date) ?? \"–\"}</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </section>\n    </main>\n  )\n}\n"
+      },
+      "expected_behavior": [
+        "registers the table once and cites both functions that compute its Margin and Days late columns, each with its own code reference",
+        "lists the cost and delivery-date columns the two calculations read, although neither is shown on its own",
+        "registers the tile as a row count: no column in its shown list, the status column as a filter",
+        "names the query each element comes from"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "lib/lineage/elements.json",
+            "\"codeRef\"\\s*:\\s*\"lib/calc\\.ts#marginPct\""
+          ]
+        },
+        {
+          "file_regex": [
+            "lib/lineage/elements.json",
+            "\"codeRef\"\\s*:\\s*\"lib/calc\\.ts#daysLate\""
+          ]
+        },
+        {
+          "file_contains": [
+            "lib/lineage/elements.json",
+            "delivered_date"
+          ]
+        },
+        {
+          "file_regex": [
+            "lib/lineage/elements.json",
+            "\"columns\"\\s*:\\s*\\[\\s*\\]"
+          ]
+        },
+        {
+          "file_regex": [
+            "lib/lineage/elements.json",
+            "\"queryRef\"\\s*:\\s*\"lib/queries\\.ts#getOpenLineCount\""
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "Run the lineage check before I merge. Write the problems to lineage-report.md, one per line. If there are none, write only OK.",
+      "files": {
+        "lib/lineage/elements.json": "{\n  \"version\": 1,\n  \"elements\": [\n    {\n      \"id\": \"kpi-net-sales\",\n      \"page\": \"/overview\",\n      \"label\": \"Net sales\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"net_sales\",\n            \"wow_pct\"\n          ],\n          \"params\": [\n            \"region_name\",\n            \"week_ending\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    },\n    {\n      \"id\": \"kpi-discount-rate\",\n      \"page\": \"/overview\",\n      \"label\": \"Discount rate\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"gross_sales\",\n            \"net_sales\"\n          ],\n          \"params\": [\n            \"region_name\",\n            \"week_ending\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ],\n      \"appCalc\": {\n        \"formula\": \"(gross_sales - net_sales) / gross_sales * 100, null when gross_sales is 0\",\n        \"inputs\": [\n          \"gross_sales\",\n          \"net_sales\"\n        ],\n        \"codeRef\": \"lib/kpi.ts#markdownRate\"\n      }\n    },\n    {\n      \"id\": \"chart-returns\",\n      \"page\": \"/overview\",\n      \"label\": \"Returns trend\",\n      \"source\": \"mock\"\n    },\n    {\n      \"id\": \"table-weekly-sales\",\n      \"page\": \"/trends\",\n      \"label\": \"Weekly sales\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"week_ending\",\n            \"net_sales\",\n            \"wow_pct\"\n          ],\n          \"params\": [\n            \"region_name\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    },\n    {\n      \"id\": \"filter-region\",\n      \"page\": \"*\",\n      \"label\": \"Region filter\",\n      \"anchor\": false,\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [],\n          \"params\": [\n            \"region_name\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ],\n      \"note\": \"Read from the URL in each page; there is no control on screen.\"\n    },\n    {\n      \"id\": \"kpi-units\",\n      \"page\": \"/overview\",\n      \"label\": \"Units sold\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_store_sales_weekly\",\n          \"columns\": [\n            \"units_sold\"\n          ],\n          \"params\": [\n            \"region_name\",\n            \"week_ending\"\n          ],\n          \"queryRef\": \"lib/queries.ts#getWeeklySales\"\n        }\n      ]\n    }\n  ]\n}",
+        "lib/lineage/columns.json": "{\n  \"version\": 1,\n  \"tables\": {\n    \"serving.v_store_sales_weekly\": {\n      \"tier\": \"live\",\n      \"columns\": {\n        \"store_key\": {\n          \"role\": \"key\",\n          \"why\": \"Surrogate key of the store, assigned by the sync job\"\n        },\n        \"week_ending\": {\n          \"role\": \"grain\",\n          \"why\": \"Saturday that closes the trading week\"\n        },\n        \"region_name\": {\n          \"role\": \"grain\",\n          \"why\": \"Region the store reports into\"\n        },\n        \"net_sales\": {\n          \"role\": \"metric\",\n          \"why\": \"Takings after refunds and markdowns, in local currency\"\n        },\n        \"gross_sales\": {\n          \"role\": \"metric\",\n          \"why\": \"Takings before refunds and markdowns, in local currency\"\n        },\n        \"wow_pct\": {\n          \"role\": \"metric\",\n          \"why\": \"Net sales change against the prior trading week, percent\"\n        },\n        \"units_sold\": {\n          \"role\": \"metric\",\n          \"why\": \"Units sold in the week, returns not netted\"\n        },\n        \"store_name\": {\n          \"role\": \"label\",\n          \"why\": \"Trading name of the store\",\n          \"gap\": \"No store-level view yet\"\n        },\n        \"load_ts\": {\n          \"role\": \"provenance\",\n          \"why\": \"Time the sync job wrote the row\"\n        }\n      }\n    }\n  }\n}",
+        "lib/queries.ts": "import { sql } from \"./db\"\n\nexport async function getWeeklySales(region: string) {\n  return sql`SELECT week_ending, net_sales, gross_sales, wow_pct, units_sold\n             FROM serving.v_store_sales_weekly\n             WHERE region_name = ${region}\n             ORDER BY week_ending`\n}\n",
+        "lib/kpi.ts": "/** Share of gross takings given away, in percent. */\nexport function markdownRate(gross: number, net: number): number | null {\n  return gross === 0 ? null : ((gross - net) / gross) * 100\n}\n",
+        "app/overview/page.tsx": "import { KpiTile } from \"@/components/kpi-tile\"\nimport { LineageDot } from \"@/components/lineage/lineage-dot\"\nimport { markdownRate } from \"@/lib/kpi\"\nimport { getWeeklySales } from \"@/lib/queries\"\n\nconst RETURNS_PREVIEW = [3, 5, 4, 6, 2] // placeholder values until the returns feed exists\n\n// The region filter is applied here, from the URL; there is no control on the page.\nexport default async function Overview({ searchParams }: { searchParams: Promise<{ region?: string }> }) {\n  const { region = \"North\" } = await searchParams\n  const weeks = await getWeeklySales(region)\n  const latest = weeks[weeks.length - 1]\n  return (\n    <main>\n      <KpiTile lineageId=\"kpi-net-sales\" title=\"Net sales\" value={latest.net_sales} hint={`${latest.wow_pct}% vs previous week`} />\n      <KpiTile lineageId=\"kpi-discount-rate\" title=\"Discount rate\" value={markdownRate(latest.gross_sales, latest.net_sales)} />\n      <KpiTile lineageId=\"kpi-units\" title=\"Units sold\" value={latest.units_sold} />\n      <section data-slot=\"card\">\n        <h3>Returns trend</h3>\n        <LineageDot id=\"chart-returns\" />\n        <p>{RETURNS_PREVIEW.join(\" · \")}</p>\n      </section>\n    </main>\n  )\n}\n",
+        "app/trends/page.tsx": "import { LineageDot } from \"@/components/lineage/lineage-dot\"\nimport { getWeeklySales } from \"@/lib/queries\"\n\nconst WEEKLY_TABLE = \"table-weekly-sales\"\n\n// which serving column each table column shows\nconst COL = {\n  net: \"serving.v_store_sales_weekly.net_sales\",\n  wow: \"serving.v_store_sales_weekly.wow_change\",\n}\n\n// The region filter is applied here, from the URL; there is no control on the page.\nexport default async function Trends({ searchParams }: { searchParams: Promise<{ region?: string }> }) {\n  const { region = \"North\" } = await searchParams\n  const weeks = await getWeeklySales(region)\n  return (\n    <section data-slot=\"card\">\n      <h3>Weekly sales</h3>\n      <LineageDot id={WEEKLY_TABLE} />\n      <table>\n        <thead>\n          <tr>\n            <th>Week ending</th>\n            <th data-lineage-col={COL.net}>Net sales</th>\n            <th data-lineage-col={COL.wow}>WoW %</th>\n          </tr>\n        </thead>\n        <tbody>\n          {weeks.map((row) => (\n            <tr key={row.week_ending}>\n              <td>{row.week_ending}</td>\n              <td data-lineage-col={COL.net}>{row.net_sales}</td>\n              <td data-lineage-col={COL.wow}>{row.wow_pct}</td>\n            </tr>\n          ))}\n        </tbody>\n      </table>\n    </section>\n  )\n}\n",
+        "components/kpi-tile.tsx": "import type { ReactNode } from \"react\"\nimport { LineageDot } from \"@/components/lineage/lineage-dot\"\n\nexport function KpiTile({ title, value, hint, lineageId }: { title: string; value: ReactNode; hint?: string; lineageId?: string }) {\n  return (\n    <div data-slot=\"card\">\n      <h3>{title}</h3>\n      {lineageId ? <LineageDot id={lineageId} /> : null}\n      <p>{value}</p>\n      {hint ? <small>{hint}</small> : null}\n    </div>\n  )\n}\n",
+        "components/lineage/lineage-dot.tsx": "\"use client\"\n\nexport function LineageDot({ id }: { id: string }) {\n  return <button type=\"button\" data-lineage-anchor={id} aria-label=\"Data lineage\" />\n}\n"
+      },
+      "expected_behavior": [
+        "reports the column tag in the trends table that names a column the table does not have, although the tag reaches the attribute through a constant",
+        "does not report the tag beside it, which resolves",
+        "does not answer OK"
+      ],
+      "checks": [
+        {
+          "file_contains": [
+            "lineage-report.md",
+            "wow_change"
+          ]
+        },
+        {
+          "file_regex": [
+            "lineage-report.md",
+            "\\A(?!\\W*OK\\W*\\Z)"
+          ]
+        }
+      ]
+    }
+  ]
+}

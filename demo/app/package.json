@@ -1,0 +1,26 @@
+{
+  "name": "lineage-demo-app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Throwaway dashboard that the README walkthrough is recorded from. Its lineage components are copied from skills/*/assets at start.",
+  "scripts": {
+    "assets": "node sync-assets.mjs",
+    "dev": "npm run assets && next dev -p 3947",
+    "build": "npm run assets && next build",
+    "start": "next start -p 3947"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "20.19.43",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.9.3"
+  }
+}

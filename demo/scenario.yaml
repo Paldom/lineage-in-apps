@@ -1,0 +1,26 @@
+# The app half of demo/lineage-mode.gif: the toggle, the dots, one lineage card.
+# demo/README.md has the steps that record it and join it to the terminal half
+# (session.json). It records the throwaway dashboard in demo/app, which runs the
+# lineage components straight out of skills/*/assets.
+schema: 1
+name: lineage-mode
+url: http://localhost:3947/overview
+viewport: { width: 960, height: 540 }
+colorScheme: light
+locale: en-US
+theme: ./theme.yaml
+output:
+  # scale 1 on purpose: the recorder's 2x mode sets `html { zoom: 2 }`, and
+  # floating popovers are mispositioned under CSS zoom.
+  scale: 1
+  fps: 30
+  gif: false
+steps:
+  - wait: { for: "header button[aria-pressed]" }
+  - wait: 0.4
+  - click: "header button[aria-pressed]"
+  - assert: { visible: "[data-lineage-anchor=kpi-discount-rate]" }
+  - wait: 0.5
+  - click: "[data-lineage-anchor=kpi-discount-rate]"
+  - assert: { visible: "[data-slot=popover-content]" }
+  - wait: 1.6

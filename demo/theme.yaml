@@ -1,0 +1,16 @@
+# The tour's cursor in the `studio` look: ink outline, one amber highlight. The
+# terminal half (session.json) and the illustration (how-it-works.spec.json) are
+# rendered in the same palette. The tour shows no caption cards.
+cursor:
+  size: 22
+  style: halo
+  fill: "#FFFFFF"
+  stroke: "#232F3E"
+  ripple: "#B7791F"
+  click: rings
+movement:
+  speed: 0.9
+  arc: 0.12
+timing:
+  preClick: 0.35
+  postClick: 0.45

@@ -1,0 +1,34 @@
+{
+  "archetype": "swimlane",
+  "canvas": "social",
+  "title": "Catalog lineage ends at the table. The registry reaches the screen.",
+  "subtitle": "The hop from serving table to query to app calculation to UI element exists only in the app's code",
+  "lanes": [
+    "Catalog lineage",
+    "Lineage registry"
+  ],
+  "steps": [
+    {
+      "label": "Source columns",
+      "lane": 0
+    },
+    {
+      "label": "Serving table",
+      "lane": 0
+    },
+    {
+      "label": "App query",
+      "lane": 1
+    },
+    {
+      "label": "App calculation",
+      "lane": 1
+    },
+    {
+      "label": "Tile, chart or table",
+      "lane": 1,
+      "accent": true
+    }
+  ],
+  "takeaway": "The last hop was only in code. Now it is data the build can check."
+}

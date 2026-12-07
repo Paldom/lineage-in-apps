@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "tables": {
+    "v_store_sales_weekly": {
+      "tier": "live",
+      "upstream": "docs/data-lineage.md#v_store_sales_weekly",
+      "columns": {
+        "store_key": {
+          "role": "key",
+          "why": "Surrogate key of the store, used by the sync"
+        },
+        "week_ending": {
+          "role": "grain",
+          "why": "Saturday that closes the sales week"
+        },
+        "region_name": {
+          "role": "grain",
+          "why": "Sales region the store reports into"
+        },
+        "net_sales": {
+          "role": "metric",
+          "why": "Sales after returns and discounts, in store currency"
+        },
+        "gross_sales": {
+          "role": "metric",
+          "why": "Sales before returns and discounts, in store currency"
+        },
+        "units_sold": {
+          "role": "metric",
+          "why": "Units sold in the week, returns not netted"
+        },
+        "wow_pct": {
+          "role": "metric",
+          "why": "Percent change of net_sales against the previous week"
+        },
+        "store_name": {
+          "role": "label",
+          "why": "Trading name of the store",
+          "gap": "No store-level view yet"
+        },
+        "load_ts": {
+          "role": "provenance",
+          "why": "When the sync wrote this row"
+        }
+      }
+    }
+  }
+}

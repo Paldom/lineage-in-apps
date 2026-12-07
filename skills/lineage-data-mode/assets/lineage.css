@@ -1,0 +1,68 @@
+/* Lineage mode — paste into the app's global stylesheet.
+
+   One accent for everything lineage draws. Point it at the app's own accent as a
+   COMPLETE colour: var(--primary) where the theme stores oklch()/hex values,
+   hsl(var(--primary)) where it stores bare channels ("221 83% 53%", shadcn on
+   Tailwind v3). A bare-channel token used directly is an invalid colour, and
+   the dot silently loses its tint. */
+:root {
+  --lineage-accent: #2563eb;
+}
+.lineage-dot {
+  color: var(--lineage-accent);
+}
+.lineage-dot:focus-visible {
+  outline: 2px solid var(--lineage-accent);
+  outline-offset: 2px;
+}
+
+/* ?focus=<id>: the widget that owns the dot flashes once. The dot carries the
+   attribute; the rule finds its card, so nothing is ever mutated by hand. */
+@keyframes lineage-flash {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--lineage-accent) 60%, transparent); }
+  15% { box-shadow: 0 0 0 4px color-mix(in oklab, var(--lineage-accent) 45%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+/* The :not() keeps it to the nearest widget: a page shell that is itself a card
+   would otherwise flash around everything. */
+:is([data-slot="card"], [data-lineage-scope]):has([data-lineage-flash]):not(
+    :has(:is([data-slot="card"], [data-lineage-scope]) [data-lineage-flash])
+  ) {
+  animation: lineage-flash 2.1s ease-out;
+  scroll-margin-top: 6rem; /* clear a sticky header */
+}
+
+/* ?fcol=<table.column>: every dot that reads the column becomes a beacon. The dot
+   is always on the page, so a column link always lights something up. */
+@keyframes lineage-beacon {
+  50% { box-shadow: 0 0 0 8px color-mix(in oklab, var(--lineage-accent) 15%, transparent); }
+}
+.lineage-dot[data-lineage-beacon] {
+  background-color: var(--lineage-accent);
+  color: #fff;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--lineage-accent) 30%, transparent);
+  animation: lineage-beacon 1.1s ease-in-out 4; /* finite: stops by itself in under 5 s */
+}
+
+/* A column target also rings the nearest card around every beaconed dot. With the
+   exact-value rule that lineage-highlighter.tsx builds at runtime, that makes three
+   tiers — value, card, dot — so a click on any column lights something up. */
+:is([data-slot="card"], [data-lineage-scope]):has([data-lineage-beacon]):not(
+    :has(:is([data-slot="card"], [data-lineage-scope]) [data-lineage-beacon])
+  ) {
+  outline: 2px dashed var(--lineage-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is([data-slot="card"], [data-lineage-scope]):has([data-lineage-flash]):not(
+      :has(:is([data-slot="card"], [data-lineage-scope]) [data-lineage-flash])
+    ) {
+    animation: none;
+    outline: 2px solid var(--lineage-accent);
+    outline-offset: 2px;
+  }
+  .lineage-dot[data-lineage-beacon] {
+    animation: none;
+  }
+}

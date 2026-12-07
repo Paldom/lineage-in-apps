@@ -1,0 +1,10 @@
+node_modules/
+# the repository's Python .gitignore ignores every lib/ directory; this one is source
+!lib/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+# copied from skills/*/assets by sync-assets.mjs
+components/lineage/
+lib/lineage/registry.ts
+app/lineage.css

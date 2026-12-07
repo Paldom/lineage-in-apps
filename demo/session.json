@@ -1,0 +1,14 @@
+{
+  "title": "lineage-in-apps: asking for a Data mode",
+  "cols": 72,
+  "rows": 18,
+  "typing": 0.025,
+  "steps": [
+    {"claude": "~/sales-dashboard"},
+    {"prompt": "Add a **Data mode** so users can see where each number comes from", "mark": "ask"},
+    {"tool": "Skill(lineage-registry)", "secs": 0.4},
+    {"tool": "Bash(python3 check_lineage.py)", "out": [13, "**problems: 0**", 4, "OK"], "secs": 0.6, "mark": "check"},
+    {"tool": "Skill(lineage-data-mode)", "secs": 0.4},
+    {"say": "Data mode is on. **4 elements** now show the columns they read.", "mark": "answer"}
+  ]
+}

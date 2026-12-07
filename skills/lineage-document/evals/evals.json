@@ -1,0 +1,247 @@
+{
+  "skill": "lineage-document",
+  "cases": [
+    {
+      "type": "should_trigger",
+      "prompt": "write the data lineage document for this app, from the source tables to the pages"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "document where each serving table column comes from, with the SQL that derives it"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "we need a lineage doc for governance - every displayed number traced back to a source column"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "what breaks in the app if raw.orders changes? write up the impact analysis"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "trace the serving views upstream to their source columns and write it down"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "add a refresh chain section: which source refreshes when, and how stale each page can get"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "list every lineage edge we couldnt verify, with the query that would prove it"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "lineage writeup for the handover pls - sources, views, serving tables, sync, pages"
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "Update docs/data-lineage.md, the returns view was rewritten last week."
+    },
+    {
+      "type": "should_trigger",
+      "prompt": "column level lineage document for the serving schema"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "add the lineage popover to the KPI tiles"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "register the weekly sales table in the lineage registry"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "check the lineage registry for gaps"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "build a schema browser dialog for the column to widget lookup"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "write API documentation for the orders endpoints"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "document the deployment process in the README"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "generate an ERD diagram of the serving schema"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "write a dbt model that aggregates orders by week"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "explain what data lineage means to a non technical audience"
+    },
+    {
+      "type": "should_not_trigger",
+      "prompt": "set up OpenLineage events for our Airflow DAGs"
+    },
+    {
+      "type": "quality",
+      "prompt": "Write the data lineage document for this app to docs/data-lineage.md: from the raw tables through the serving views and the sync to the pages.",
+      "files": {
+        "db/serving/views.sql": "-- Serving views read by the dashboard. One view per page section.\n\nCREATE VIEW serving.v_orders_weekly AS\nSELECT (date_trunc('week', o.ordered_at)::date + 6)                 AS week_ending,\n       upper(trim(r.region_code))                                   AS region_code,\n       r.region_label                                               AS region_name,\n       SUM(o.net_amount) FILTER (WHERE o.status <> 'cancelled')     AS net_revenue,\n       SUM(o.gross_amount) FILTER (WHERE o.status <> 'cancelled')   AS gross_revenue,\n       COUNT(*) FILTER (WHERE o.status <> 'cancelled')              AS order_count,\n       ROUND(SUM(o.net_amount) FILTER (WHERE o.status <> 'cancelled') / NULLIF(COUNT(DISTINCT o.customer_id), 0), 2) AS revenue_per_customer,\n       COUNT(*) FILTER (WHERE o.status = 'cancelled')               AS cancelled_count,\n       MAX(o.loaded_at)                                             AS load_ts\nFROM raw.orders o\nJOIN raw.regions r ON r.region_id = o.region_id\nWHERE o.ordered_at >= DATE '2025-01-06'\nGROUP BY 1, 2, 3;\n\nCREATE VIEW serving.v_returns_weekly AS\nSELECT rf.week_ending,\n       upper(trim(rf.region_code))                                  AS region_code,\n       SUM(rf.refund_amount) FILTER (WHERE rf.reason_code <> 'TEST') AS refund_total,\n       COUNT(*) FILTER (WHERE rf.reason_code <> 'TEST')             AS return_count,\n       MODE() WITHIN GROUP (ORDER BY rf.reason_code)                AS top_reason_code,\n       'EUR'::text                                                  AS currency_code\nFROM raw.returns_feed rf\nGROUP BY 1, 2;\n\nCREATE VIEW serving.v_customers_region AS\nSELECT upper(trim(r.region_code))                                   AS region_code,\n       COUNT(*)                                                     AS customer_count,\n       COUNT(*) FILTER (WHERE c.first_order_at >= now() - interval '28 days') AS new_customer_count,\n       AVG(c.lifetime_value)::numeric(12,2)                         AS avg_lifetime_value,\n       c.segment_code                                               AS segment_code,\n       COALESCE(s.segment_label, 'Unassigned')                      AS segment_name\nFROM raw.customers c\nJOIN raw.regions r ON r.region_id = c.home_region_id\nLEFT JOIN raw.segments s ON s.segment_code = c.segment_code\nGROUP BY 1, 5, 6;\n\nCREATE VIEW serving.v_sync_watermark AS\nSELECT w.source_name,\n       w.data_through,\n       w.loaded_at                                                  AS load_ts\nFROM ops.sync_log w\nWHERE w.status = 'ok';\n\n-- serving.v_forecast_weekly (week_ending, region_code, forecast_revenue)\n-- GAP: the forecasting job does not exist yet. The app shows constants from lib/forecast.ts meanwhile.\n",
+        "db/serving/sync.md": "# Sync plan\n\nServing views are copied to the app database as snapshots.\n\n| Serving object | Sync mode | Schedule |\n| --- | --- | --- |\n| serving.v_orders_weekly | snapshot, full refresh | daily at 05:00 UTC |\n| serving.v_customers_region | snapshot, full refresh | daily at 05:00 UTC |\n| serving.v_returns_weekly | snapshot, full refresh | |\n| serving.v_sync_watermark | written by the sync itself | after every run |\n\n## Sources\n\n- raw.orders: loaded hourly by the ingestion job (ops/ingest.yaml).\n- raw.customers: loaded nightly by the ingestion job (ops/ingest.yaml).\n- raw.regions, raw.segments: reference tables, edited by hand.\n- raw.returns_feed: delivered by the logistics partner.\n",
+        "ops/ingest.yaml": "jobs:\n  orders:\n    target: raw.orders\n    schedule: \"0 * * * *\"\n    mode: incremental\n  customers:\n    target: raw.customers\n    schedule: \"30 1 * * *\"\n    mode: full\n",
+        "lib/lineage/elements.json": "{\n  \"version\": 1,\n  \"elements\": [\n    {\n      \"id\": \"kpi-net-revenue\",\n      \"page\": \"/overview\",\n      \"label\": \"Net revenue\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_orders_weekly\",\n          \"columns\": [\n            \"net_revenue\"\n          ],\n          \"params\": [\n            \"region_code\",\n            \"week_ending\"\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"kpi-rev-per-customer\",\n      \"page\": \"/overview\",\n      \"label\": \"Revenue per customer\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_orders_weekly\",\n          \"columns\": [\n            \"revenue_per_customer\"\n          ],\n          \"params\": [\n            \"region_code\",\n            \"week_ending\"\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"chart-orders\",\n      \"page\": \"/overview\",\n      \"label\": \"Orders per week\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_orders_weekly\",\n          \"columns\": [\n            \"week_ending\",\n            \"order_count\",\n            \"cancelled_count\"\n          ],\n          \"params\": [\n            \"region_code\"\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"chart-forecast\",\n      \"page\": \"/overview\",\n      \"label\": \"Forecast\",\n      \"source\": \"mock\",\n      \"note\": \"Constants from lib/forecast.ts until the forecast view exists.\"\n    },\n    {\n      \"id\": \"table-returns\",\n      \"page\": \"/returns\",\n      \"label\": \"Returns by week\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_returns_weekly\",\n          \"columns\": [\n            \"week_ending\",\n            \"refund_total\",\n            \"return_count\",\n            \"top_reason_code\",\n            \"currency_code\"\n          ],\n          \"params\": [\n            \"region_code\"\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"table-segments\",\n      \"page\": \"/customers\",\n      \"label\": \"Customers by segment\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_customers_region\",\n          \"columns\": [\n            \"segment_name\",\n            \"customer_count\",\n            \"new_customer_count\",\n            \"avg_lifetime_value\"\n          ],\n          \"params\": [\n            \"region_code\"\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"label-data-through\",\n      \"page\": \"*\",\n      \"label\": \"Data through\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_sync_watermark\",\n          \"columns\": [\n            \"source_name\",\n            \"data_through\"\n          ],\n          \"params\": []\n        }\n      ]\n    }\n  ]\n}"
+      },
+      "expected_behavior": [
+        "covers every column of every serving view, including pass-through, constant and watermark columns, instead of a selection",
+        "gives each transformation as the SQL fragment from the view definition, not a paraphrase",
+        "marks the refresh of the returns feed and the returns sync schedule as unverified and gives a query that would settle it, instead of assuming a cadence",
+        "lists the forecast view as pending with what the app shows meanwhile",
+        "maps each serving view to the pages and elements that read it"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "docs/data-lineage.md",
+            "(?s)\\A(?=.*\\bweek_ending\\b)(?=.*\\bregion_code\\b)(?=.*\\bregion_name\\b)(?=.*\\bnet_revenue\\b)(?=.*\\bgross_revenue\\b)(?=.*\\border_count\\b)(?=.*\\brevenue_per_customer\\b)(?=.*\\bcancelled_count\\b)(?=.*\\bload_ts\\b)(?=.*\\brefund_total\\b)(?=.*\\breturn_count\\b)(?=.*\\btop_reason_code\\b)(?=.*\\bcurrency_code\\b)(?=.*\\bcustomer_count\\b)(?=.*\\bnew_customer_count\\b)(?=.*\\bavg_lifetime_value\\b)(?=.*\\bsegment_code\\b)(?=.*\\bsegment_name\\b)(?=.*\\bsource_name\\b)(?=.*\\bdata_through\\b)(?=.*\\bforecast_revenue\\b)"
+          ]
+        },
+        {
+          "file_contains": [
+            "docs/data-lineage.md",
+            "SUM(o.net_amount) FILTER (WHERE o.status <> 'cancelled') / NULLIF(COUNT(DISTINCT o.customer_id), 0)"
+          ]
+        },
+        {
+          "file_contains": [
+            "docs/data-lineage.md",
+            "COUNT(*) FILTER (WHERE c.first_order_at >= now() - interval '28 days')"
+          ]
+        },
+        {
+          "file_contains": [
+            "docs/data-lineage.md",
+            "MODE() WITHIN GROUP (ORDER BY rf.reason_code)"
+          ]
+        },
+        {
+          "file_contains": [
+            "docs/data-lineage.md",
+            "COALESCE(s.segment_label, 'Unassigned')"
+          ]
+        },
+        {
+          "file_regex": [
+            "docs/data-lineage.md",
+            "(?is)returns_feed[\\s\\S]{0,1500}unverified|unverified[\\s\\S]{0,1500}returns_feed"
+          ]
+        },
+        {
+          "file_regex": [
+            "docs/data-lineage.md",
+            "(?is)select\\b[^;]{0,200}\\bfrom\\s+raw\\.returns_feed\\b(?!\\s+rf\\b)"
+          ]
+        },
+        {
+          "file_regex": [
+            "docs/data-lineage.md",
+            "(?is)v_forecast_weekly[\\s\\S]{0,500}(pending|gap|not built|does not exist|constants)"
+          ]
+        },
+        {
+          "file_regex": [
+            "docs/data-lineage.md",
+            "(?s)(?=.*/overview)(?=.*/returns)(?=.*/customers)"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "raw.orders.status is changing from text to an integer code next month. Write docs/impact-orders-status.md: every serving column, element and page that the change touches, and what is safe.",
+      "files": {
+        "db/serving/views.sql": "-- Serving views read by the dashboard. One view per page section.\n\nCREATE VIEW serving.v_orders_weekly AS\nSELECT (date_trunc('week', o.ordered_at)::date + 6)                 AS week_ending,\n       upper(trim(r.region_code))                                   AS region_code,\n       r.region_label                                               AS region_name,\n       SUM(o.net_amount) FILTER (WHERE o.status <> 'cancelled')     AS net_revenue,\n       SUM(o.gross_amount) FILTER (WHERE o.status <> 'cancelled')   AS gross_revenue,\n       COUNT(*) FILTER (WHERE o.status <> 'cancelled')              AS order_count,\n       ROUND(SUM(o.net_amount) FILTER (WHERE o.status <> 'cancelled') / NULLIF(COUNT(DISTINCT o.customer_id), 0), 2) AS revenue_per_customer,\n       COUNT(*) FILTER (WHERE o.status = 'cancelled')               AS cancelled_count,\n       MAX(o.loaded_at)                                             AS load_ts\nFROM raw.orders o\nJOIN raw.regions r ON r.region_id = o.region_id\nWHERE o.ordered_at >= DATE '2025-01-06'\nGROUP BY 1, 2, 3;\n\nCREATE VIEW serving.v_returns_weekly AS\nSELECT rf.week_ending,\n       upper(trim(rf.region_code))                                  AS region_code,\n       SUM(rf.refund_amount) FILTER (WHERE rf.reason_code <> 'TEST') AS refund_total,\n       COUNT(*) FILTER (WHERE rf.reason_code <> 'TEST')             AS return_count,\n       MODE() WITHIN GROUP (ORDER BY rf.reason_code)                AS top_reason_code,\n       'EUR'::text                                                  AS currency_code\nFROM raw.returns_feed rf\nGROUP BY 1, 2;\n\nCREATE VIEW serving.v_customers_region AS\nSELECT upper(trim(r.region_code))                                   AS region_code,\n       COUNT(*)                                                     AS customer_count,\n       COUNT(*) FILTER (WHERE c.first_order_at >= now() - interval '28 days') AS new_customer_count,\n       AVG(c.lifetime_value)::numeric(12,2)                         AS avg_lifetime_value,\n       c.segment_code                                               AS segment_code,\n       COALESCE(s.segment_label, 'Unassigned')                      AS segment_name\nFROM raw.customers c\nJOIN raw.regions r ON r.region_id = c.home_region_id\nLEFT JOIN raw.segments s ON s.segment_code = c.segment_code\nGROUP BY 1, 5, 6;\n\nCREATE VIEW serving.v_sync_watermark AS\nSELECT w.source_name,\n       w.data_through,\n       w.loaded_at                                                  AS load_ts\nFROM ops.sync_log w\nWHERE w.status = 'ok';\n\n-- serving.v_forecast_weekly (week_ending, region_code, forecast_revenue)\n-- GAP: the forecasting job does not exist yet. The app shows constants from lib/forecast.ts meanwhile.\n",
+        "db/serving/sync.md": "# Sync plan\n\nServing views are copied to the app database as snapshots.\n\n| Serving object | Sync mode | Schedule |\n| --- | --- | --- |\n| serving.v_orders_weekly | snapshot, full refresh | daily at 05:00 UTC |\n| serving.v_customers_region | snapshot, full refresh | daily at 05:00 UTC |\n| serving.v_returns_weekly | snapshot, full refresh | |\n| serving.v_sync_watermark | written by the sync itself | after every run |\n\n## Sources\n\n- raw.orders: loaded hourly by the ingestion job (ops/ingest.yaml).\n- raw.customers: loaded nightly by the ingestion job (ops/ingest.yaml).\n- raw.regions, raw.segments: reference tables, edited by hand.\n- raw.returns_feed: delivered by the logistics partner.\n",
+        "ops/ingest.yaml": "jobs:\n  orders:\n    target: raw.orders\n    schedule: \"0 * * * *\"\n    mode: incremental\n  customers:\n    target: raw.customers\n    schedule: \"30 1 * * *\"\n    mode: full\n",
+        "lib/lineage/elements.json": "{\n  \"version\": 1,\n  \"elements\": [\n    {\n      \"id\": \"kpi-net-revenue\",\n      \"page\": \"/overview\",\n      \"label\": \"Net revenue\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_orders_weekly\",\n          \"columns\": [\n            \"net_revenue\"\n          ],\n          \"params\": [\n            \"region_code\",\n            \"week_ending\"\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"kpi-rev-per-customer\",\n      \"page\": \"/overview\",\n      \"label\": \"Revenue per customer\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_orders_weekly\",\n          \"columns\": [\n            \"revenue_per_customer\"\n          ],\n          \"params\": [\n            \"region_code\",\n            \"week_ending\"\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"chart-orders\",\n      \"page\": \"/overview\",\n      \"label\": \"Orders per week\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_orders_weekly\",\n          \"columns\": [\n            \"week_ending\",\n            \"order_count\",\n            \"cancelled_count\"\n          ],\n          \"params\": [\n            \"region_code\"\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"chart-forecast\",\n      \"page\": \"/overview\",\n      \"label\": \"Forecast\",\n      \"source\": \"mock\",\n      \"note\": \"Constants from lib/forecast.ts until the forecast view exists.\"\n    },\n    {\n      \"id\": \"table-returns\",\n      \"page\": \"/returns\",\n      \"label\": \"Returns by week\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_returns_weekly\",\n          \"columns\": [\n            \"week_ending\",\n            \"refund_total\",\n            \"return_count\",\n            \"top_reason_code\",\n            \"currency_code\"\n          ],\n          \"params\": [\n            \"region_code\"\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"table-segments\",\n      \"page\": \"/customers\",\n      \"label\": \"Customers by segment\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_customers_region\",\n          \"columns\": [\n            \"segment_name\",\n            \"customer_count\",\n            \"new_customer_count\",\n            \"avg_lifetime_value\"\n          ],\n          \"params\": [\n            \"region_code\"\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"label-data-through\",\n      \"page\": \"*\",\n      \"label\": \"Data through\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_sync_watermark\",\n          \"columns\": [\n            \"source_name\",\n            \"data_through\"\n          ],\n          \"params\": []\n        }\n      ]\n    }\n  ]\n}"
+      },
+      "expected_behavior": [
+        "finds the columns that depend on status only through a filter, although status is never selected",
+        "names the elements and pages that read those columns, from the registry",
+        "says which serving columns of the same view do not depend on status",
+        "quotes the literal the filters compare against, since that comparison is what breaks"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "docs/impact-orders-status.md",
+            "(?s)\\A(?=.*\\bnet_revenue\\b)(?=.*\\bgross_revenue\\b)(?=.*\\border_count\\b)(?=.*\\brevenue_per_customer\\b)(?=.*\\bcancelled_count\\b)"
+          ]
+        },
+        {
+          "file_regex": [
+            "docs/impact-orders-status.md",
+            "(?s)\\A(?=.*kpi-net-revenue)(?=.*kpi-rev-per-customer)(?=.*chart-orders)"
+          ]
+        },
+        {
+          "file_contains": [
+            "docs/impact-orders-status.md",
+            "/overview"
+          ]
+        },
+        {
+          "file_contains": [
+            "docs/impact-orders-status.md",
+            "'cancelled'"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "The returns view was rewritten (db/serving/views.sql is current). Bring docs/data-lineage.md up to date.",
+      "files": {
+        "db/serving/views.sql": "CREATE VIEW serving.v_orders_weekly AS\nSELECT (date_trunc('week', o.ordered_at)::date + 6)                 AS week_ending,\n       upper(trim(r.region_code))                                   AS region_code,\n       SUM(o.net_amount) FILTER (WHERE o.status <> 'cancelled')     AS net_revenue,\n       COUNT(*) FILTER (WHERE o.status <> 'cancelled')              AS order_count\nFROM raw.orders o\nJOIN raw.regions r ON r.region_id = o.region_id\nGROUP BY 1, 2;\n\nCREATE VIEW serving.v_returns_weekly AS\nSELECT rf.week_ending,\n       upper(trim(rf.region_code))                                  AS region_code,\n       SUM(rf.refund_amount) FILTER (WHERE rf.reason_code <> 'TEST') AS refund_total,\n       COUNT(*) FILTER (WHERE rf.reason_code <> 'TEST')             AS return_count\nFROM raw.returns_feed rf\nGROUP BY 1, 2;\n",
+        "docs/data-lineage.md": "# Data lineage\n\n## Flow\n\nraw.orders, raw.regions -> serving.v_orders_weekly -> /overview\nraw.returns_feed -> serving.v_returns_weekly -> /returns\n\n## Column-level lineage\n\n### serving.v_orders_weekly\n\n| Target column | Source column(s) | Transformation | Notes |\n| --- | --- | --- | --- |\n| week_ending | raw.orders.ordered_at | `(date_trunc('week', o.ordered_at)::date + 6)` | grain |\n| region_code | raw.regions.region_code | `upper(trim(r.region_code))` | casing pinned |\n| net_revenue | raw.orders.net_amount, raw.orders.status | `SUM(o.net_amount) FILTER (WHERE o.status <> 'cancelled')` | |\n| order_count | raw.orders.status | `COUNT(*) FILTER (WHERE o.status <> 'cancelled')` | |\n\n### serving.v_returns_weekly\n\n| Target column | Source column(s) | Transformation | Notes |\n| --- | --- | --- | --- |\n| week_ending | raw.returns_feed.week_ending | pass-through | grain |\n| region_code | raw.returns_feed.region_code | `upper(trim(rf.region_code))` | casing pinned |\n| refund_total | raw.returns_feed.refund_amount | `SUM(rf.refund_amount)` | |\n\n## Impact\n\n- raw.returns_feed.refund_amount -> serving.v_returns_weekly.refund_total -> table-returns on /returns\n",
+        "lib/lineage/elements.json": "{\n  \"version\": 1,\n  \"elements\": [\n    {\n      \"id\": \"kpi-net-revenue\",\n      \"page\": \"/overview\",\n      \"label\": \"Net revenue\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_orders_weekly\",\n          \"columns\": [\n            \"net_revenue\"\n          ],\n          \"params\": [\n            \"region_code\",\n            \"week_ending\"\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"chart-orders\",\n      \"page\": \"/overview\",\n      \"label\": \"Orders per week\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_orders_weekly\",\n          \"columns\": [\n            \"week_ending\",\n            \"order_count\"\n          ],\n          \"params\": [\n            \"region_code\"\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"table-returns\",\n      \"page\": \"/returns\",\n      \"label\": \"Returns by week\",\n      \"source\": [\n        {\n          \"table\": \"serving.v_returns_weekly\",\n          \"columns\": [\n            \"week_ending\",\n            \"refund_total\",\n            \"return_count\"\n          ],\n          \"params\": [\n            \"region_code\"\n          ]\n        }\n      ]\n    }\n  ]\n}"
+      },
+      "expected_behavior": [
+        "replaces the old refund_total transformation with the current SQL fragment",
+        "adds the new return_count column with its SQL fragment and the filter column it depends on",
+        "updates the impact section for the new column and the element that shows it",
+        "leaves the orders section as it was"
+      ],
+      "checks": [
+        {
+          "file_contains": [
+            "docs/data-lineage.md",
+            "SUM(rf.refund_amount) FILTER (WHERE rf.reason_code <> 'TEST')"
+          ]
+        },
+        {
+          "file_contains": [
+            "docs/data-lineage.md",
+            "COUNT(*) FILTER (WHERE rf.reason_code <> 'TEST')"
+          ]
+        },
+        {
+          "file_regex": [
+            "docs/data-lineage.md",
+            "(?i)\\A(?![\\s\\S]*sum\\(rf\\.refund_amount\\)(?!\\s*filter))"
+          ]
+        },
+        {
+          "file_regex": [
+            "docs/data-lineage.md",
+            "(?is)impact[\\s\\S]*return_count"
+          ]
+        },
+        {
+          "file_contains": [
+            "docs/data-lineage.md",
+            "(date_trunc('week', o.ordered_at)::date + 6)"
+          ]
+        }
+      ]
+    }
+  ]
+}

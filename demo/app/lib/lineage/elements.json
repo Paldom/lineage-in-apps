@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "elements": [
+    {
+      "id": "kpi-net-sales",
+      "page": "/overview",
+      "label": "Net sales (latest week)",
+      "source": [
+        {
+          "table": "v_store_sales_weekly",
+          "columns": [
+            "net_sales",
+            "wow_pct"
+          ],
+          "params": [
+            "region_name",
+            "week_ending"
+          ],
+          "queryRef": "lib/data.ts#weekly"
+        }
+      ]
+    },
+    {
+      "id": "kpi-discount-rate",
+      "page": "/overview",
+      "label": "Discount rate",
+      "source": [
+        {
+          "table": "v_store_sales_weekly",
+          "columns": [
+            "gross_sales",
+            "net_sales"
+          ],
+          "params": [
+            "region_name",
+            "week_ending"
+          ],
+          "queryRef": "lib/data.ts#weekly"
+        }
+      ],
+      "appCalc": {
+        "formula": "(gross_sales - net_sales) / gross_sales * 100; null when gross_sales is 0",
+        "inputs": [
+          "gross_sales",
+          "net_sales"
+        ],
+        "codeRef": "lib/kpi.ts#discountRate"
+      }
+    },
+    {
+      "id": "table-weekly-sales",
+      "page": "/trends",
+      "label": "Weekly sales table",
+      "source": [
+        {
+          "table": "v_store_sales_weekly",
+          "columns": [
+            "week_ending",
+            "net_sales",
+            "units_sold",
+            "wow_pct"
+          ],
+          "params": [
+            "region_name"
+          ],
+          "queryRef": "lib/data.ts#weekly"
+        }
+      ],
+      "unverified": "units_sold may double-count split shipments — proof: compare SUM(units_sold) with the order-line count for one week"
+    },
+    {
+      "id": "chart-returns",
+      "page": "/overview",
+      "label": "Returns trend",
+      "source": "mock",
+      "note": "Illustrative series until the returns feed is modelled."
+    }
+  ]
+}

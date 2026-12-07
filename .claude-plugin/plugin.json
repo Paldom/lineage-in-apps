@@ -1,0 +1,11 @@
+{
+  "name": "lineage-in-apps",
+  "description": "Agent skills for building a lineage mode in data apps: every KPI tile, chart and table shows which serving columns feed it, every column lists the elements that show it, and a check fails the build when that record drifts.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Paldom",
+    "url": "https://github.com/Paldom"
+  },
+  "homepage": "https://github.com/Paldom/lineage-in-apps",
+  "license": "MIT"
+}
